@@ -1,12 +1,20 @@
 # TASK-Schedule 開發指南（Claude Session 接續用）
 
-雲端排程每日報告系統：五份 7 頁 A4 PDF（Financial / Global / Spiritual / TWStock 台股技術趨勢 / Incarnation 靈魂回溯〔私人〕），
+雲端排程每日報告系統：六份 7 頁 A4 PDF（Financial / Global / Spiritual / TWStock 台股技術趨勢 / Incarnation 靈魂回溯〔私人〕 / GlobalInnovation 全球生態脈動），
 GitHub Actions 每日 07:30 台北（23:30 UTC）產出，共用 `core/` 核心
 （ReportLab 排版、RSS 檢索語料庫、Gemini 選用增強、統一設計 token）。
 詳細規格見 README.md 與各報告資料夾的 `*_Spec.md`。
 
 ## 當前狀態（2026-11-29 更新）
 
+- 2026-11-29（**第六份報告：全球生態脈動與轉折報告 `innovation`**）：規格＝
+  `GlobalInnovation_Intelligence/GlobalInnovation_Intelligence_Daily_Spec.md`（含決策紀錄、20 來源實測表）。
+  * **共用圖表模組 `core/charts.py`**（時間序列／sparkline／長條／暖化條紋／Equal Earth 世界地圖／熱力圖／台灣地圖），
+    類別色 `CAT` 經 dataviz 驗證器驗證；品牌色當類別色會 FAIL。twstock 自帶舊版繪圖函式，之後可遷移。
+  * 轉折：斷點需先去趨勢且 σ² 用整體變異（白噪音估計在 ENSO 自相關下找出 12 個假斷點）；Gymnasium
+    `TurningPointEnv` 回測規則偵測器（每日不訓練）。熱力圖靠 NOAA ERDDAP 伺服器端降採樣成 CSV——0 新套件。
+  * **地雷**：大檔下載中斷 `IncompleteRead` 不是 OSError → 曾拖垮全部來源並寫入空快照；現每來源獨立、
+    `_get` 攔所有例外＋重試、零來源成功不寫快照。`data/global_innovation/state.json` 驅動「比昨天多了什麼」。
 - 2026-11-29（**第五份報告：靈魂回溯與生成計劃 `incarnation`，私人**）：規格＝
   `Incarnation_Intelligence/Incarnation_Intelligence_Daily_Spec.md`（含 Galen 決策紀錄）。
   * 完整人類圖引擎 `core/data/human_design.py`（26 啟動點、36 通道、類型/權威/定義/交叉、

@@ -1,12 +1,12 @@
 # TASK-Schedule 排程
 
-雲端排程每日報告系統 —— 每天清晨自動產生五份 A4 PDF 戰情報表（搭配 Obsidian 筆記與雲端分派），以 ReportLab 排版、由共用核心驅動，可在本機或 GitHub Actions 雲端排程執行。
+雲端排程每日報告系統 —— 每天清晨自動產生六份 A4 PDF 戰情報表（搭配 Obsidian 筆記與雲端分派），以 ReportLab 排版、由共用核心驅動，可在本機或 GitHub Actions 雲端排程執行。
 
 > 三份報告共用一套設計系統（依《Daily Report Typography Guide》：墨藍黑 / 科技青 / 暖琥珀 / 活力橘紅 / 抹茶綠品牌色、A4 547pt 網格、雙字型中文/拉丁排版、燈號系統），各報告的分節色皆由同一組品牌色階衍生、部分保留身分。
 
 ---
 
-## 五份報告
+## 六份報告
 
 | 報告 | 內容 | 排程（Asia/Taipei） | 版面風格 |
 |---|---|---|---|
@@ -15,6 +15,7 @@
 | **Spiritual Intelligence** | 每日靈性覺察：人類圖、西洋占星、紫微斗數、八字、梅花易數，加易經六爻與塔羅，含五維度 AI 導引 | `30 7 * * *`（07:30） | 戰情卡片式編輯排版（7 頁：七術——五術＋易經＋塔羅） |
 | **TWStock Intelligence**（台股技術趨勢日報） | 加權指數均線／成交量／KD／MACD 六項投票判定多空，搭配 KD 時機給出買進評估；32 產業類股依產業分組逐類判讀（類股 KD 以市值龍頭股代算）、相對強弱與資金輪動、每日自我回測。純規則、不需 LLM；PDF 上傳 Drive `ScheduleReport/financial_investigation` | 同 CI 排程（06:18） | 技術分析儀表板（7 頁：總覽→大盤技術→電子→傳產→消費/金融→輪動→方法論） |
 | **Incarnation Intelligence**（靈魂回溯與生成計劃，**私人**） | 人類圖完整本命（26 啟動點→類型/權威/定義/人生角色/輪迴交叉）× 每日流日：被放大的空白中心、暫時接通的通道、具身練習、近 7 日回溯（讀私人日記 life/dreams）與未來 7 日生成計劃。規則＋自寫內容庫；只上傳 Drive `ScheduleReport/spiritual_incarnation`，不進公開 CI 產物 | 同 CI 排程（06:18） | 覺察手札（7 頁：今日→我的設計→流日×本命→具身→回溯→生成計劃→方法論） |
+| **GlobalInnovation Intelligence**（全球生態脈動與轉折報告） | 20 個免金鑰地球系統資料源：全球每日氣溫、CO2/CH4、聖嬰、南北極海冰、海溫距平熱力圖、地震／災害警報／野火／火山、地磁；斷點・折返點・轉捩點偵測與 Gymnasium 偵測器回測；人類的回應（再生能源、排放）與台灣在地（天氣、PM2.5、河川洪水）。P1「比昨天多了什麼」；Drive `ScheduleReport/global_innovation` | 同 CI 排程（06:18） | 圖表／地圖優先（7 頁：脈動→自然生態事件→大氣→海洋與冰→轉折偵測→人類×台灣→方法論） |
 
 ---
 
@@ -37,6 +38,7 @@ TASK-Schedule/
 ├── Spiritual_Intelligence/
 ├── TWStock_Intelligence/         #   台股技術趨勢日報：indicators（純函式指標/判定）＋analysis＋PDF
 ├── Incarnation_Intelligence/     #   靈魂回溯與生成計劃（私人）：content 內容庫＋journal＋PDF；引擎在 core/data/human_design.py
+├── GlobalInnovation_Intelligence/ #  全球生態脈動與轉折：detect（轉折）＋sandbox（Gymnasium 回測）＋analysis＋PDF
 ├── config/                       # 設定（含範本；真實設定已 gitignore）
 ├── data/                         # 檢索語料庫＋LLM 用量＋macro 快取＋台股價量歷史 twstock/（commit 進 repo 跨 CI run 持久）
 ├── scripts/fetch_fonts.py        # 下載開源 CJK 字型
@@ -174,6 +176,7 @@ cp config/birth-profile.yaml.example config/birth-profile.yaml   # Spiritual 本
 | **Financial** | TWSE 全市場融資/融券餘額（MI_MARGN 加總） | ✅ | 退回 sample |
 | **Global** | 18 條跨領域 RSS（含 NASA/SpaceNews/Quantum Insider/Physics World）（含 NASA/SpaceNews/Ars Technica Space/Aviation Week/Reuters 航太源）（BBC/半島/聯合國/CNBC/經濟學人/TechCrunch/TechNews/iThome/ScienceDaily/IEEE Spectrum/Electrek）→ 檢索語料庫＋即時補充 | ✅（需 `feedparser`） | 退回編輯樣板 |
 | **Spiritual** | Swiss Ephemeris（`pyswisseph`）算當日太陽/月亮/水星真實位置 | ✅（需 `pyswisseph`） | 退回 sample 七術資料 |
+| **GlobalInnovation** | ERA5、NOAA GML/CPC/SWPC/OISST（ERDDAP）、NSIDC、USGS、GDACS、NASA EONET、Smithsonian、Coral Reef Watch、Our World in Data、Open-Meteo（天氣／空品／GloFAS） | ✅ | 各來源獨立失敗、對應圖表標「待補」 |
 | **TWStock** | TWSE 加權指數 OHLC（MI_5MINS_HIST）＋市場成交（FMTQIK）＋類股指數（MI_INDEX type=IND）＋類股成交（BFIAMU）＋市值龍頭（OpenAPI t187ap03_L × STOCK_DAY_ALL）；Yahoo 龍頭股日 OHLC | ✅ | 沿用 `data/twstock/` 歷史庫；龍頭 KD 標「待補」；無歷史庫時樣本（頁首標示） |
 
 > 三份報告現在 **完全零 key**——沒有任何欄位需要 API key，CI 無 secret 即可跑真實資料。
