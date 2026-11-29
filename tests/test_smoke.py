@@ -2,7 +2,7 @@
 
 These build real PDFs into a temp output dir. They require the CJK font to
 resolve (the CI workflow and Dockerfile install it). Page counts:
-financial / global / spiritual / twstock / incarnation = 7, macro = 1.
+financial / global / spiritual / twstock / incarnation / innovation = 7, macro = 1.
 """
 import os
 import re
@@ -21,6 +21,7 @@ EXPECTED_PAGES = {
     "spiritual": 7,
     "twstock": 7,
     "incarnation": 7,
+    "innovation": 7,
     "macro": 1,
 }
 REPORT_MODULES = {
@@ -30,6 +31,8 @@ REPORT_MODULES = {
     "twstock": ("TWStock_Intelligence.cloud_daily_twstock_report_scheduler", "TWStockReportScheduler"),
     "incarnation": ("Incarnation_Intelligence.cloud_daily_incarnation_report_scheduler",
                     "IncarnationReportScheduler"),
+    "innovation": ("GlobalInnovation_Intelligence.cloud_daily_innovation_report_scheduler",
+                   "InnovationReportScheduler"),
     "macro": ("Financial_Intelligence.monthly_macro_scheduler", "MonthlyMacroScheduler"),
 }
 
@@ -63,7 +66,7 @@ def test_report_produces_pdf(report_id, tmp_output):
     pages = _page_count(pdf)
     assert pages == EXPECTED_PAGES[report_id], (
         f"{report_id} expected {EXPECTED_PAGES[report_id]} pages, got {pages}")
-    if report_id in ("financial", "global", "spiritual", "twstock"):
+    if report_id in ("financial", "global", "spiritual", "twstock", "innovation"):
         _assert_obsidian_outputs(report_id, tmp_output)
 
 
@@ -76,7 +79,8 @@ def _assert_obsidian_outputs(report_id, output_dir):
     frag = {"financial": "Financial_Intelligence",
             "global": "Global_Intelligence",
             "spiritual": "Spiritual_Intelligence",
-            "twstock": "TWStock_Intelligence"}[report_id]
+            "twstock": "TWStock_Intelligence",
+            "innovation": "GlobalInnovation_Intelligence"}[report_id]
     jsons = glob.glob(os.path.join(vault, "**", f"{date}*{frag}*.json"),
                       recursive=True)
     assert jsons, f"{report_id} produced no JSON digest under {vault}"

@@ -35,6 +35,7 @@ on:
       - 'Spiritual_Intelligence/**'
       - 'TWStock_Intelligence/**'
       - 'Incarnation_Intelligence/**'
+      - 'GlobalInnovation_Intelligence/**'
       - 'main.py'
       - 'requirements.txt'
       - '.github/workflows/daily_reports.yml'
@@ -170,7 +171,8 @@ jobs:
           echo "::endgroup::"
           # Verify each PDF exists and report page counts
           # financial=7 (P1 Market Intelligence + 6 quant), global=7 (P1 trend + 6 domains), spiritual=7 (5 systems + I Ching + Tarot),
-          # twstock=7 (overview + TAIEX technicals + 3 sector pages + rotation + method), macro=1
+          # twstock=7 (overview + TAIEX technicals + 3 sector pages + rotation + method),
+          # innovation=7 (pulse + events map + atmosphere + ocean/ice + turning points + human/Taiwan + method), macro=1
           python - <<'PY'
           import glob, re, os, sys
           pdfs = sorted(glob.glob("output/*.pdf"))

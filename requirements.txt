@@ -15,4 +15,6 @@ google-auth-oauthlib>=1.0   # one-time refresh-token flow (scripts/drive_oauth_s
 
 # Optional / future (not required for the pipeline to run offline):
 #   pyswisseph                # Spiritual: real Swiss Ephemeris transit engines
+gymnasium>=1.0          # global_innovation: turning-point detector back-test sandbox (absent => 待補)
+numpy>=1.24             # gymnasium dependency (observation arrays)
 fonttools  # fetch_fonts.py: instantiate static Regular/Bold from Noto TC variable font
