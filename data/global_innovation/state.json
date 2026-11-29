@@ -1,0 +1,68 @@
+{
+ "snapshots": {
+  "2026-11-29": {
+   "alarms": {
+    "enso_onset": [
+     "CUSUM 累積和"
+    ],
+    "temp_break": [
+     "CUSUM 累積和",
+     "EWMA 指數平滑"
+    ]
+   },
+   "gdacs": {
+    "DR1018332": "Orange",
+    "DR1023877": "Orange",
+    "DR1027449": "Orange",
+    "DR1027450": "Orange"
+   },
+   "quakes6": [
+    "us6000ucvm",
+    "us6000ud6h",
+    "us6000ue3p"
+   ],
+   "rivers": {
+    "淡水河": "normal",
+    "濁水溪": "normal",
+    "花蓮溪": "normal",
+    "高屏溪": "normal"
+   },
+   "values": {
+    "co2": 430.8,
+    "enso_phase": "聖嬰（極強）",
+    "ice_n": 9.536,
+    "ice_s": 13.145,
+    "oni": 2.46,
+    "temp": 2.252,
+    "temp_above15": true,
+    "temp_break": "2023-07-15"
+   },
+   "volcano": [
+    "Bulusan (Philippines) - Report for 12 November-18 November 2026 - New Unrest",
+    "Mayon (Philippines) - Report for 12 November-18 November 2026 - New Eruptive Activity",
+    "Nevados de Chillan (Chile) - Report for 12 November-18 November 2026 - New Eruptive Activity",
+    "Pelorus Reef (Tonga) - Report for 12 November-18 November 2026 - New Eruptive Activity",
+    "Ahyi (United States) - Report for 12 November-18 November 2026 - Continuing Eruptive Activity",
+    "Aira (Japan) - Report for 12 November-18 November 2026 - Continuing Eruptive Activity",
+    "Dukono (Indonesia) - Report for 12 November-18 November 2026 - Continuing Eruptive Activity",
+    "Fuego (Guatemala) - Report for 12 November-18 November 2026 - Continuing Eruptive Activity",
+    "Great Sitkin (United States) - Report for 12 November-18 November 2026 - Continuing Eruptive Activity",
+    "Ibu (Indonesia) - Report for 12 November-18 November 2026 - Continuing Eruptive Activity",
+    "Kanlaon (Philippines) - Report for 12 November-18 November 2026 - Continuing Eruptive Activity",
+    "Karangetang (Indonesia) - Report for 12 November-18 November 2026 - Continuing Eruptive Activity",
+    "Kilauea (United States) - Report for 12 November-18 November 2026 - Continuing Eruptive Activity",
+    "Klyuchevskoy (Russia) - Report for 12 November-18 November 2026 - Continuing Eruptive Activity",
+    "Lewotolok (Indonesia) - Report for 12 November-18 November 2026 - Continuing Eruptive Activity",
+    "Merapi (Indonesia) - Report for 12 November-18 November 2026 - Continuing Eruptive Activity",
+    "Purace (Colombia) - Report for 12 November-18 November 2026 - Continuing Eruptive Activity",
+    "Sabancaya (Peru) - Report for 12 November-18 November 2026 - Continuing Eruptive Activity",
+    "Santa Maria (Guatemala) - Report for 12 November-18 November 2026 - Continuing Eruptive Activity",
+    "Semeru (Indonesia) - Report for 12 November-18 November 2026 - Continuing Eruptive Activity",
+    "Sheveluch (Russia) - Report for 12 November-18 November 2026 - Continuing Eruptive Activity",
+    "Stromboli (Italy) - Report for 12 November-18 November 2026 - Continuing Eruptive Activity",
+    "Suwanosejima (Japan) - Report for 12 November-18 November 2026 - Continuing Eruptive Activity",
+    "Katmai (United States) - Report for 12 November-18 November 2026 - Other Observations"
+   ]
+  }
+ }
+}
