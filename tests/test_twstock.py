@@ -7,8 +7,8 @@ import tempfile
 import pytest
 
 from core.data import twse_history as H
-from TWStock_Intelligence import indicators as I
-from TWStock_Intelligence.analysis import build_analysis, sample_stores
+from Investigation_Intelligence import indicators as I
+from Investigation_Intelligence.analysis import build_analysis, sample_stores
 
 
 # ---- indicators -----------------------------------------------------------------
@@ -148,7 +148,7 @@ def test_worst_case_layout_stays_seven_pages():
         fonts.ensure_fonts()
     except RuntimeError as exc:
         pytest.skip(f"no CJK font: {exc}")
-    from TWStock_Intelligence.pdf_generator import generate_twstock_pdf
+    from Investigation_Intelligence.pdf_generator import generate_twstock_pdf
     data = _sample()
     for x in data["sectors"]:
         x["leader"]["name"] = "鴻華先進-創新板KY"     # rendered capped at 6 chars
@@ -168,7 +168,7 @@ def test_drive_path_is_relative_to_root(monkeypatch):
     """DRIVE_FOLDER_ID is the ScheduleReport folder itself: the report path
     must be one level under it, never re-nesting the root name."""
     from core.dispatch import drive_uploader as D
-    from TWStock_Intelligence.cloud_daily_twstock_report_scheduler import DRIVE_PATH
+    from Investigation_Intelligence.cloud_daily_twstock_report_scheduler import DRIVE_PATH
     assert DRIVE_PATH == "financial_investigation"
     made = []
     monkeypatch.setattr(D, "_ensure_subfolder", lambda parent, name: made.append(name) or f"{parent}/{name}")

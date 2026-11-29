@@ -1,4 +1,4 @@
-# TWStock Intelligence — 台股技術趨勢日報 規格
+# Investigation Intelligence — 台股技術趨勢日報 規格
 
 > 第四份每日報告（2026-11-29 立項）。用成交量、均線、KD、MACD 判定台股多空趨勢，
 > 再評估是否適合買進；32 產業類股依產業分組逐類判讀。純規則、可重現、不需 LLM。
@@ -10,7 +10,7 @@
 |---|---|
 | 排程 | 與其他三份同一個 CI job（`daily_reports.yml`，06:18 Asia/Taipei）；`python main.py all` 已含 `twstock` |
 | 資料時點 | 前一交易日收盤（06:18 執行時當日尚未開盤） |
-| PDF | `output/{date}_TWStock_Intelligence_台股技術趨勢日報.pdf`，固定 7 頁（CI 斷言） |
+| PDF | `output/{date}_Investigation_Intelligence_台股技術趨勢日報.pdf`，固定 7 頁（CI 斷言） |
 | Obsidian | 同基底名 `.md` ＋ `.json` digest（`meta.report_id = "twstock"`） |
 | Drive | `ScheduleReport/financial_investigation`：`DRIVE_FOLDER_ID` 就是 `ScheduleReport`，程式內路徑寫相對的 `financial_investigation`。`drive.file` 授權讀不到使用者手建資料夾的名稱（404），**不可**用名稱比對自動跳層（2026-11-29 首跑因此多建一層 `ScheduleReport/ScheduleReport/…`） |
 | 單獨執行 | `python main.py twstock [--date YYYY-MM-DD]` |
@@ -45,7 +45,7 @@
 4. BFIAMU 類股名稱與 MI_INDEX 不同（`航運業類指數`、`電子類指數`），由 `_sector_name()` 正規化。
 5. Yahoo `^TWII` 的成交量數字不可靠（數量級不對），大盤成交一律用 TWSE FMTQIK 成交金額。
 
-## 3. 指標與判定模型（`TWStock_Intelligence/indicators.py`，所有門檻單一來源）
+## 3. 指標與判定模型（`Investigation_Intelligence/indicators.py`，所有門檻單一來源）
 
 | 指標 | 參數 |
 |---|---|

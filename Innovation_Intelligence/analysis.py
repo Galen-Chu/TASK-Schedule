@@ -14,8 +14,8 @@ import os
 import statistics
 
 from core.data import earth as E
-from GlobalInnovation_Intelligence import detect as Dt
-from GlobalInnovation_Intelligence import sandbox as Sb
+from Innovation_Intelligence import detect as Dt
+from Innovation_Intelligence import sandbox as Sb
 
 log = logging.getLogger("global_innovation")
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

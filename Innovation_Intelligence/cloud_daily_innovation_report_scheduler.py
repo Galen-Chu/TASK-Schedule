@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GlobalInnovation Intelligence — 全球生態脈動與轉折報告 scheduler (sixth daily report).
+"""Innovation Intelligence — 全球生態脈動與轉折報告 scheduler (sixth daily report).
 
 Earth-system pulse (atmosphere, greenhouse gases, ocean, ice, geosphere,
 space weather), turning-point detection with a Gymnasium back-test sandbox,
@@ -22,12 +22,12 @@ DRIVE_PATH = "global_innovation"        # relative to DRIVE_FOLDER_ID (= Schedul
 
 class InnovationReportScheduler(BaseReportScheduler):
     report_id = "innovation"
-    report_title = "Global Innovation 全球生態脈動與轉折報告"
+    report_title = "Innovation Intelligence 全球生態脈動與轉折報告"
     default_cron = "18 6 * * *"
     page_count = 7
 
     def _finish(self, data, raw_keys_ok, total):
-        from GlobalInnovation_Intelligence import analysis as A
+        from Innovation_Intelligence import analysis as A
         data["sources_ok_n"] = len(raw_keys_ok)
         data["sources_total"] = total
         data["sources_missing"] = data.get("sources_missing") or []
@@ -43,7 +43,7 @@ class InnovationReportScheduler(BaseReportScheduler):
         return data
 
     def fetch_data(self):
-        from GlobalInnovation_Intelligence import analysis as A
+        from Innovation_Intelligence import analysis as A
         day = datetime.date.fromisoformat(self.date_str)
         raw = A.collect(day)
         data = A.build(raw, day)
@@ -53,7 +53,7 @@ class InnovationReportScheduler(BaseReportScheduler):
 
     def sample_data(self):
         """Every source failed: render the full layout with 「數據待補」."""
-        from GlobalInnovation_Intelligence import analysis as A
+        from Innovation_Intelligence import analysis as A
         day = datetime.date.fromisoformat(self.date_str)
         data = A.build({}, day)
         data["sources_missing"] = ["全部"]
@@ -61,13 +61,13 @@ class InnovationReportScheduler(BaseReportScheduler):
         return self._finish(data, [], 20)
 
     def render_pdf(self, data):
-        from GlobalInnovation_Intelligence.pdf_generator import generate_pdf
-        path = os.path.join(self.output_dir, f"{self.date_str}_GlobalInnovation_Intelligence_全球生態脈動與轉折報告.pdf")
+        from Innovation_Intelligence.pdf_generator import generate_pdf
+        path = os.path.join(self.output_dir, f"{self.date_str}_Innovation_Intelligence_全球生態脈動與轉折報告.pdf")
         generate_pdf(path, data, self.date_str)
         return path
 
     def render_obsidian(self, data):
-        from GlobalInnovation_Intelligence.obsidian_writer import write_obsidian_note
+        from Innovation_Intelligence.obsidian_writer import write_obsidian_note
         return write_obsidian_note(data, os.path.join(self.output_dir, "obsidian_vault"), self.date_str)
 
     def dispatch(self, pdf_path, data, note_path=None):

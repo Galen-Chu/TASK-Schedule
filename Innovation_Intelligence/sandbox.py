@@ -23,7 +23,7 @@ sandbox scores them; an RL policy can be dropped in later unchanged.
 """
 import datetime
 
-from GlobalInnovation_Intelligence import detect as Dt
+from Innovation_Intelligence import detect as Dt
 
 try:
     import gymnasium as gym

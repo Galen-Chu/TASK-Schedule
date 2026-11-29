@@ -9,7 +9,7 @@ the tests.
 import random
 
 from core.data.twse_history import SECTOR_CODES, SECTOR_GROUPS
-from TWStock_Intelligence import indicators as I
+from Investigation_Intelligence import indicators as I
 
 CHART_SESSIONS = 120     # 大盤技術圖顯示的交易日數
 

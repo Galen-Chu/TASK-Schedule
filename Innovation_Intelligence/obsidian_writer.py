@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GlobalInnovation Intelligence — markdown note + JSON digest (public)."""
+"""Innovation Intelligence — markdown note + JSON digest (public)."""
 import os
 import sys
 
@@ -9,7 +9,7 @@ if _REPO_ROOT not in sys.path:
 
 from core.obsidian_writer import digest_meta, write_json_note, write_note
 
-_BASE = "{date}_GlobalInnovation_Intelligence_全球生態脈動與轉折報告"
+_BASE = "{date}_Innovation_Intelligence_全球生態脈動與轉折報告"
 
 
 def _v(d, *path):
@@ -52,7 +52,7 @@ def build_digest(data, date_str):
 
 
 def _md(data, date_str):
-    lines = ["---", f"date: {date_str}", "report: Global Innovation 全球生態脈動與轉折報告",
+    lines = ["---", f"date: {date_str}", "report: Innovation Intelligence 全球生態脈動與轉折報告",
              "tags: [report/global-innovation, earth-system]", "---", "",
              f"# 全球生態脈動與轉折報告 {date_str}", "", "## 比昨天多了什麼", ""]
     lines += [f"- {x}" for _, x in data.get("changes") or []]

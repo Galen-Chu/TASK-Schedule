@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TWStock Intelligence — Obsidian markdown note + JSON digest.
+"""Investigation Intelligence — Obsidian markdown note + JSON digest.
 
 Same contract as the other reports (core.obsidian_writer): the markdown is
 for reading in the vault, the JSON digest is what downstream consumers
@@ -16,7 +16,7 @@ if _REPO_ROOT not in sys.path:
 from core.data.twse_history import SECTOR_GROUPS
 from core.obsidian_writer import digest_meta, write_json_note, write_note
 
-_BASE = "{date}_TWStock_Intelligence_台股技術趨勢日報"
+_BASE = "{date}_Investigation_Intelligence_台股技術趨勢日報"
 
 
 def _trend_json(t):
@@ -81,7 +81,7 @@ def _md(data, date_str):
     lines = [
         "---",
         f"date: {date_str}",
-        "report: TWStock Intelligence 台股技術趨勢日報",
+        "report: Investigation Intelligence 台股技術趨勢日報",
         f"as_of: {d.get('as_of') or ''}",
         f"trend: {t['label'] if t else '待補'}",
         f"trend_score: {t['total'] if t else 'null'}",

@@ -8,8 +8,8 @@ import tempfile
 import pytest
 
 from core.data import earth as E
-from GlobalInnovation_Intelligence import analysis as A
-from GlobalInnovation_Intelligence import detect as Dt
+from Innovation_Intelligence import analysis as A
+from Innovation_Intelligence import detect as Dt
 
 
 # ---- parsers (payload shapes captured 2026-11-29) ------------------------------------------
@@ -110,7 +110,7 @@ def test_record_status_by_day_of_year():
 def test_sandbox_env_passes_checker_and_rules_beat_random():
     gym = pytest.importorskip("gymnasium")
     from gymnasium.utils.env_checker import check_env
-    from GlobalInnovation_Intelligence import sandbox as Sb
+    from Innovation_Intelligence import sandbox as Sb
     x = [0.0] * 60 + [3.0] * 60 + [0.0] * 60 + [-3.0] * 60
     env = Sb.TurningPointEnv(x, [60, 120, 180], window=24, horizon=6)
     check_env(env, skip_render_check=True)
@@ -120,7 +120,7 @@ def test_sandbox_env_passes_checker_and_rules_beat_random():
 
 
 def test_enso_truth_uses_five_season_rule():
-    from GlobalInnovation_Intelligence import sandbox as Sb
+    from Innovation_Intelligence import sandbox as Sb
     months = _dates(20)
     oni = [(f"s{i}", months[i], v) for i, v in enumerate([0, 0.6, 0.7, 0.8, 0.9, 1.0, 0.2, 0.6, 0.6, 0, 0] + [0] * 9)]
     assert Sb.enso_truth(oni, [(d, 0) for d in months]) == [1]          # 4-season run ignored
@@ -169,7 +169,7 @@ def test_one_failing_source_never_sinks_the_others(monkeypatch):
 def test_state_written_only_for_todays_run(tmp_path, monkeypatch):
     monkeypatch.setenv("GI_STATE_DIR", str(tmp_path))
     monkeypatch.setattr(A, "collect", lambda today: {})
-    from GlobalInnovation_Intelligence.cloud_daily_innovation_report_scheduler import InnovationReportScheduler
+    from Innovation_Intelligence.cloud_daily_innovation_report_scheduler import InnovationReportScheduler
     from core import fonts
     try:
         fonts.ensure_fonts()
@@ -190,7 +190,7 @@ def test_layout_seven_pages_with_no_data_and_with_worst_case():
         fonts.ensure_fonts()
     except RuntimeError as exc:
         pytest.skip(f"no CJK font: {exc}")
-    from GlobalInnovation_Intelligence.pdf_generator import generate_pdf
+    from Innovation_Intelligence.pdf_generator import generate_pdf
     out = tempfile.mkdtemp()
     empty = _data(changes=[("info", "x")], sources_ok_n=0, sources_total=19, sources_missing=["全部"])
     assert _pages(generate_pdf(os.path.join(out, "e.pdf"), empty, "2026-11-29")) == 7

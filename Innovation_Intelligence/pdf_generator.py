@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GlobalInnovation Intelligence — 全球生態脈動與轉折報告 PDF (7-page A4).
+"""Innovation Intelligence — 全球生態脈動與轉折報告 PDF (7-page A4).
 
 Visual-first (Galen, 2026-11-29: maps and charts, avoid text-only pages):
 
@@ -32,7 +32,7 @@ from core import design_tokens as T
 from core.data.earth import GDACS_TYPES, OWID_ZH, TW_CITIES, TW_RIVERS
 from core.fonts import FONT_CJK
 from core.pdf_engine import en, footer_factory, make_title_row, new_doc, standard_styles
-from GlobalInnovation_Intelligence.analysis import pm_band
+from Innovation_Intelligence.analysis import pm_band
 
 ACCENT = T.TEAL
 W = T.PRINTABLE_WIDTH
@@ -212,7 +212,7 @@ def _sz(z):
 
 def _page_pulse(story, data, date_str, s):
     _header(story, "今日地球脈動", f"{data.get('sources_ok_n', 0)}/{data.get('sources_total', 0)} 個公開資料源｜"
-            "儀表板每格＝現值・變化・偏離程度・走勢", date_str, s, eyebrow="Global Innovation", first=True)
+            "儀表板每格＝現值・變化・偏離程度・走勢", date_str, s, eyebrow="Innovation Intelligence", first=True)
     icon = {"new": ("◆", Ch.STATUS_HEX["extreme"]), "up": ("▲", Ch.STATUS_HEX["high"]),
             "down": ("▼", Ch.STATUS_HEX["normal"]), "info": ("○", Ch.STATUS_HEX["normal"])}
     changes = data.get("changes") or []
@@ -453,7 +453,7 @@ def _page_turns(story, data, date_str, s):
     t = data.get("temp")
     half = W / 2 - 4
     if t:
-        from GlobalInnovation_Intelligence.detect import change_points, detrend
+        from Innovation_Intelligence.detect import change_points, detrend
         m = t["monthly"][-360:]
         resid, _ = detrend([v for _, v in m])
         cps = change_points(resid)
@@ -677,7 +677,7 @@ def generate_pdf(filename, data, date_str):
     story = []
     for page in (_page_pulse, _page_events, _page_atmos, _page_ocean, _page_turns, _page_human, _page_method):
         page(story, data, date_str, s)
-    doc = new_doc(filename, title="Global Innovation 全球生態脈動與轉折報告",
+    doc = new_doc(filename, title="Innovation Intelligence 全球生態脈動與轉折報告",
                   subject="Earth-system pulse, turning points and human response")
     doc.build(story, onFirstPage=footer_factory(DISCLAIMER, _PAGE_TOTAL),
               onLaterPages=footer_factory(DISCLAIMER, _PAGE_TOTAL))

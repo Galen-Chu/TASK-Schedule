@@ -1,6 +1,6 @@
 # TASK-Schedule 開發指南（Claude Session 接續用）
 
-雲端排程每日報告系統：六份 7 頁 A4 PDF（Financial / Global / Spiritual / TWStock 台股技術趨勢 / Incarnation 靈魂回溯〔私人〕 / GlobalInnovation 全球生態脈動），
+雲端排程每日報告系統：六份 7 頁 A4 PDF（Financial / Global / Spiritual / Investigation 台股技術趨勢 / Incarnation 靈魂回溯〔私人〕 / Innovation 全球生態脈動），
 GitHub Actions 每日 06:18 台北（22:18 UTC，cron `18 22 * * *`）產出，共用 `core/` 核心
 （ReportLab 排版、RSS 檢索語料庫、Gemini 選用增強、統一設計 token）。
 詳細規格見 README.md 與各報告資料夾的 `*_Spec.md`。
@@ -8,7 +8,7 @@ GitHub Actions 每日 06:18 台北（22:18 UTC，cron `18 22 * * *`）產出，�
 ## 當前狀態（2026-11-29 更新）
 
 - 2026-11-29（**第六份報告：全球生態脈動與轉折報告 `innovation`**）：規格＝
-  `GlobalInnovation_Intelligence/GlobalInnovation_Intelligence_Daily_Spec.md`（含決策紀錄、20 來源實測表）。
+  `Innovation_Intelligence/Innovation_Intelligence_Daily_Spec.md`（含決策紀錄、20 來源實測表）。
   * **共用圖表模組 `core/charts.py`**（時間序列／sparkline／長條／暖化條紋／Equal Earth 世界地圖／熱力圖／台灣地圖），
     類別色 `CAT` 經 dataviz 驗證器驗證；品牌色當類別色會 FAIL。twstock 自帶舊版繪圖函式，之後可遷移。
   * 轉折：斷點需先去趨勢且 σ² 用整體變異（白噪音估計在 ENSO 自相關下找出 12 個假斷點）；Gymnasium
@@ -30,8 +30,8 @@ GitHub Actions 每日 06:18 台北（22:18 UTC，cron `18 22 * * *`）產出，�
 - 2026-11-29（**第四份報告：台股技術趨勢日報 `twstock`**，Galen 立項）：
   * 需求：用成交量／均線／KD／MACD 判定台股多空並評估買進；32 類股依產業整理；
     類股 KD 用市值龍頭股代算；7 頁；Drive `ScheduleReport/financial_investigation`；
-    **暫不回饋 Financial**（穩定後再評估）。規格＝`TWStock_Intelligence/TWStock_Intelligence_Daily_Spec.md`。
-  * 模型（`TWStock_Intelligence/indicators.py` 單一門檻來源）：六項 ±1 投票
+    **暫不回饋 Financial**（穩定後再評估）。規格＝`Investigation_Intelligence/Investigation_Intelligence_Daily_Spec.md`。
+  * 模型（`Investigation_Intelligence/indicators.py` 單一門檻來源）：六項 ±1 投票
     （收盤/MA20、MA20/MA60、MA60 斜率、DIF 零軸、OSC、量價）≥+3 多頭／≤−3 空頭；
     買進＝趨勢 × KD 時機 3×3 矩陣（KD 只管時機）。純規則、無 LLM。
   * 資料：`core/data/twse_history.py` 增量累積 `data/twstock/`（CI 的 `git add data/`
@@ -286,6 +286,8 @@ python scripts/fetch_fonts.py # 重建 fonts/ 靜態字型（見下方字型地�
 2026-11-29 新增三份報告（twstock／incarnation〔私人〕／innovation），已推 main、CI 綠燈、
 Drive 路徑確認。Galen 決議「先收尾歸檔，後續再觀察驗收」——接續時先逐項看下表，
 有異常再開發；**沒有異常就不要主動改版**。
+
+**2026-11-30 更名（Galen）**：資料夾／檔名前綴 `TWStock_Intelligence` → `Investigation_Intelligence`、`GlobalInnovation_Intelligence` → `Innovation_Intelligence`（中文名不變）。**刻意不改**：report_id （`twstock`／`innovation`，即 `main.py` 子命令）、資料庫路徑（`data/twstock`、`data/global_innovation`——改了會斷歷史）、Drive 子資料夾、類別名 `TWStockReportScheduler`。Drive 上 11-29/30 的舊檔名維持原樣。
 
 | 報告 | 驗收觀察點（看哪裡） |
 |---|---|

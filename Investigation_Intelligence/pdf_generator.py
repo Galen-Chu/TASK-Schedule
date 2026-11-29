@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TWStock Intelligence — 台股技術趨勢日報 PDF (7-page A4).
+"""Investigation Intelligence — 台股技術趨勢日報 PDF (7-page A4).
 
   P1 結論總覽    今日買進評估・六項多空投票・趨勢×KD 矩陣・類股多空分布
   P2 大盤技術面  收盤+MA20/60/120・成交金額+均量・MACD・KD 四圖
@@ -31,7 +31,7 @@ from core import design_tokens as T
 from core.data.twse_history import SECTOR_GROUPS
 from core.fonts import FONT_CJK
 from core.pdf_engine import en, footer_factory, make_title_row, new_doc, standard_styles
-from TWStock_Intelligence import indicators as I
+from Investigation_Intelligence import indicators as I
 
 ACCENT = T.CORAL                       # 台股 — 活力橘紅（與 Financial 台股頁同色）
 GROUP_COLORS = {"電子科技": T.TEAL, "傳產原物料": T.AMBER,
@@ -306,7 +306,7 @@ def _page_overview(story, data, date_str, s):
     sample = data.get("_sample")
     _header(story, "台股技術趨勢日報",
             f"資料截至 {data.get('as_of') or '—'} 收盤｜加權指數 OHLC・成交金額・32 產業類股指數（TWSE）・類股龍頭 KD（Yahoo）",
-            date_str, s, eyebrow="TWStock Intelligence", sample=sample)
+            date_str, s, eyebrow="Investigation Intelligence", sample=sample)
     if not m:
         story.append(_P("大盤歷史資料不足（需 ≥ 65 個交易日），本日無法判定。", s["body"]))
         return
@@ -594,7 +594,7 @@ def _page_rotation(story, data, date_str, s):
 def _page_method(story, data, date_str, s):
     story.append(PageBreak())
     _header(story, "方法論・模型回測・龍頭股對照",
-            "所有門檻與本報告判讀共用同一組常數（TWStock_Intelligence/indicators.py）",
+            "所有門檻與本報告判讀共用同一組常數（Investigation_Intelligence/indicators.py）",
             date_str, s, sample=data.get("_sample"))
     story.append(_P("<b>【指標參數】</b>", s["h1"]))
     rows = [[_P(f"<b>{h}</b>", s["th_s"]) for h in ("指標", "參數", "用途與判讀")]]
@@ -670,7 +670,7 @@ def generate_twstock_pdf(filename, data=None, date_str=None):
     _page_sectors(story, data, date_str, s, SECTOR_GROUPS[2:4], "製造消費・金融營建航運類股")
     _page_rotation(story, data, date_str, s)
     _page_method(story, data, date_str, s)
-    doc = new_doc(filename, title="TWStock Intelligence 台股技術趨勢日報",
+    doc = new_doc(filename, title="Investigation Intelligence 台股技術趨勢日報",
                   subject="Taiwan equity technical trend daily")
     doc.build(story, onFirstPage=footer_factory(DISCLAIMER, _PAGE_TOTAL),
               onLaterPages=footer_factory(DISCLAIMER, _PAGE_TOTAL))

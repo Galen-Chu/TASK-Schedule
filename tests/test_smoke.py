@@ -28,10 +28,10 @@ REPORT_MODULES = {
     "financial": ("Financial_Intelligence.cloud_daily_financial_report_scheduler", "FinancialReportScheduler"),
     "global": ("Global_Intelligence.cloud_daily_global_report_scheduler", "GlobalReportScheduler"),
     "spiritual": ("Spiritual_Intelligence.cloud_daily_spiritual_report_scheduler", "SpiritualReportScheduler"),
-    "twstock": ("TWStock_Intelligence.cloud_daily_twstock_report_scheduler", "TWStockReportScheduler"),
+    "twstock": ("Investigation_Intelligence.cloud_daily_twstock_report_scheduler", "TWStockReportScheduler"),
     "incarnation": ("Incarnation_Intelligence.cloud_daily_incarnation_report_scheduler",
                     "IncarnationReportScheduler"),
-    "innovation": ("GlobalInnovation_Intelligence.cloud_daily_innovation_report_scheduler",
+    "innovation": ("Innovation_Intelligence.cloud_daily_innovation_report_scheduler",
                    "InnovationReportScheduler"),
     "macro": ("Financial_Intelligence.monthly_macro_scheduler", "MonthlyMacroScheduler"),
 }
@@ -79,8 +79,8 @@ def _assert_obsidian_outputs(report_id, output_dir):
     frag = {"financial": "Financial_Intelligence",
             "global": "Global_Intelligence",
             "spiritual": "Spiritual_Intelligence",
-            "twstock": "TWStock_Intelligence",
-            "innovation": "GlobalInnovation_Intelligence"}[report_id]
+            "twstock": "Investigation_Intelligence",
+            "innovation": "Innovation_Intelligence"}[report_id]
     jsons = glob.glob(os.path.join(vault, "**", f"{date}*{frag}*.json"),
                       recursive=True)
     assert jsons, f"{report_id} produced no JSON digest under {vault}"
