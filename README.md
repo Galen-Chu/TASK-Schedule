@@ -1,12 +1,12 @@
 # TASK-Schedule 排程
 
-雲端排程每日報告系統 —— 每天清晨自動產生四份 A4 PDF 戰情報表（搭配 Obsidian 筆記與雲端分派），以 ReportLab 排版、由共用核心驅動，可在本機或 GitHub Actions 雲端排程執行。
+雲端排程每日報告系統 —— 每天清晨自動產生五份 A4 PDF 戰情報表（搭配 Obsidian 筆記與雲端分派），以 ReportLab 排版、由共用核心驅動，可在本機或 GitHub Actions 雲端排程執行。
 
 > 三份報告共用一套設計系統（依《Daily Report Typography Guide》：墨藍黑 / 科技青 / 暖琥珀 / 活力橘紅 / 抹茶綠品牌色、A4 547pt 網格、雙字型中文/拉丁排版、燈號系統），各報告的分節色皆由同一組品牌色階衍生、部分保留身分。
 
 ---
 
-## 四份報告
+## 五份報告
 
 | 報告 | 內容 | 排程（Asia/Taipei） | 版面風格 |
 |---|---|---|---|
@@ -14,6 +14,7 @@
 | **Global Intelligence** | 每日全球情報：6 大領域即時情報速讀（地緣、總經、AI/半導體、生技、硬體/能源、航太與量子科技）——每頁 8 張動態 RSS 小卡（即時語料庫檢索，GIVEN-WHEN-THEN 三欄摘要需 key）＋編輯精選 fallback；P1 趨勢速覽含發燒關鍵字 Top 20 | `30 7 * * *`（07:30） | 智庫級主題卡版面（7 頁：P1 趨勢速覽＋6 領域頁） |
 | **Spiritual Intelligence** | 每日靈性覺察：人類圖、西洋占星、紫微斗數、八字、梅花易數，加易經六爻與塔羅，含五維度 AI 導引 | `30 7 * * *`（07:30） | 戰情卡片式編輯排版（7 頁：七術——五術＋易經＋塔羅） |
 | **TWStock Intelligence**（台股技術趨勢日報） | 加權指數均線／成交量／KD／MACD 六項投票判定多空，搭配 KD 時機給出買進評估；32 產業類股依產業分組逐類判讀（類股 KD 以市值龍頭股代算）、相對強弱與資金輪動、每日自我回測。純規則、不需 LLM；PDF 上傳 Drive `ScheduleReport/financial_investigation` | 同 CI 排程（06:18） | 技術分析儀表板（7 頁：總覽→大盤技術→電子→傳產→消費/金融→輪動→方法論） |
+| **Incarnation Intelligence**（靈魂回溯與生成計劃，**私人**） | 人類圖完整本命（26 啟動點→類型/權威/定義/人生角色/輪迴交叉）× 每日流日：被放大的空白中心、暫時接通的通道、具身練習、近 7 日回溯（讀私人日記 life/dreams）與未來 7 日生成計劃。規則＋自寫內容庫；只上傳 Drive `ScheduleReport/spiritual_incarnation`，不進公開 CI 產物 | 同 CI 排程（06:18） | 覺察手札（7 頁：今日→我的設計→流日×本命→具身→回溯→生成計劃→方法論） |
 
 ---
 
@@ -35,6 +36,7 @@ TASK-Schedule/
 ├── Global_Intelligence/          #   （＋ Spiritual 的 systems_data.py 為七術單一資料源）
 ├── Spiritual_Intelligence/
 ├── TWStock_Intelligence/         #   台股技術趨勢日報：indicators（純函式指標/判定）＋analysis＋PDF
+├── Incarnation_Intelligence/     #   靈魂回溯與生成計劃（私人）：content 內容庫＋journal＋PDF；引擎在 core/data/human_design.py
 ├── config/                       # 設定（含範本；真實設定已 gitignore）
 ├── data/                         # 檢索語料庫＋LLM 用量＋macro 快取＋台股價量歷史 twstock/（commit 進 repo 跨 CI run 持久）
 ├── scripts/fetch_fonts.py        # 下載開源 CJK 字型

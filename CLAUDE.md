@@ -1,12 +1,24 @@
 # TASK-Schedule 開發指南（Claude Session 接續用）
 
-雲端排程每日報告系統：四份 7 頁 A4 PDF（Financial / Global / Spiritual / TWStock 台股技術趨勢），
+雲端排程每日報告系統：五份 7 頁 A4 PDF（Financial / Global / Spiritual / TWStock 台股技術趨勢 / Incarnation 靈魂回溯〔私人〕），
 GitHub Actions 每日 07:30 台北（23:30 UTC）產出，共用 `core/` 核心
 （ReportLab 排版、RSS 檢索語料庫、Gemini 選用增強、統一設計 token）。
 詳細規格見 README.md 與各報告資料夾的 `*_Spec.md`。
 
 ## 當前狀態（2026-11-29 更新）
 
+- 2026-11-29（**第五份報告：靈魂回溯與生成計劃 `incarnation`，私人**）：規格＝
+  `Incarnation_Intelligence/Incarnation_Intelligence_Daily_Spec.md`（含 Galen 決策紀錄）。
+  * 完整人類圖引擎 `core/data/human_design.py`（26 啟動點、36 通道、類型/權威/定義/交叉、
+    流日 overlay）。Galen＝Generator／Sacral／5/1／Triple Split／Left Angle 42/32|60/56
+    （測試釘住；**待 Galen 以官方圖確認**，交點用真交點）。
+  * 文字＝規則＋`content.py` 自寫庫（英文原名＋中文括號；只引短名稱，釋義全自寫——版權）。
+    語氣鐵則：邀請不指令、不做負面預測、每頁把決定交還內在權威（報告不能變新的外界權威）。
+  * **隱私地雷（public repo）**：輸出全進 `output/private/`（artifact glob 不收）、只上 Drive
+    `spiritual_incarnation`；日記只讀 life/dreams（work 含公司機密），CI sparse checkout＋
+    唯讀 deploy key（secret `JOURNAL_DEPLOY_KEY`）；日記文字不進日誌、data/、JSON。
+    新增任何輸出前先確認不會落到公開 artifact／commit。
+  * 版面：兩年掃描最壞＝單日 8 條暫時接通（2026-12-21）→ P3 卡片上限 4；行星符號缺字改中文名。
 - 2026-11-29（**第四份報告：台股技術趨勢日報 `twstock`**，Galen 立項）：
   * 需求：用成交量／均線／KD／MACD 判定台股多空並評估買進；32 類股依產業整理；
     類股 KD 用市值龍頭股代算；7 頁；Drive `ScheduleReport/financial_investigation`；
