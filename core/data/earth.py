@@ -32,11 +32,6 @@ URLS = {
     "eonet": "https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=30",
     "volcano": "https://volcano.si.edu/news/WeeklyVolcanoRSS.xml",
     "coral": "https://coralreefwatch.noaa.gov/product/vs/vs_polygons.json",
-    # NOAA OISST v2.1 NRT SST anomaly via ERDDAP, sub-sampled SERVER-SIDE to a
-    # 2.5° grid (stride 10) and served as CSV: ~470 KB, no NetCDF dependency,
-    # ~2-day lag. This is what made the heatmap (option C) cheap.
-    "sst_grid": ("https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21NrtAgg_LonPM180.csv?"
-                 "anom%5B(last)%5D%5B(0.0)%5D%5B(-89.875):10:(89.875)%5D%5B(-179.875):10:(179.875)%5D"),
     "owid_renew": "https://ourworldindata.org/grapher/share-electricity-renewables.csv?useColumnShortNames=true",
     "owid_co2": "https://ourworldindata.org/grapher/annual-co2-emissions-per-country.csv?useColumnShortNames=true",
 }
@@ -182,6 +177,31 @@ def parse_sstoi(text):
     return out
 
 
+# NOAA OISST v2.1 preliminary SST anomaly via ERDDAP, sub-sampled SERVER-SIDE
+# to a 2.5° grid (stride 10) and served as CSV: ~470 KB, no NetCDF dependency,
+# ~1–2-day lag — what made the heatmap (option C) cheap. Mirrors in order:
+# CoastWatch answers GitHub-runner IPs with HTTP 403 (2026-11-30 first CI run),
+# so the NCEI origin goes first; lon 0–360 is normalised by the parser.
+_SST_Q = "anom%5B(last)%5D%5B(0.0)%5D%5B(-89.875):10:(89.875)%5D"
+SST_MIRRORS = [
+    "https://www.ncei.noaa.gov/erddap/griddap/ncdc_oisst_v2_avhrr_prelim_by_time_zlev_lat_lon.csv?"
+    + _SST_Q + "%5B(0.125):10:(359.875)%5D",
+    "https://upwell.pfeg.noaa.gov/erddap/griddap/ncdcOisst21NrtAgg_LonPM180.csv?"
+    + _SST_Q + "%5B(-179.875):10:(179.875)%5D",
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21NrtAgg_LonPM180.csv?"
+    + _SST_Q + "%5B(-179.875):10:(179.875)%5D",
+]
+
+
+def fetch_sst_grid():
+    for url in SST_MIRRORS:
+        parsed = parse_erddap_grid(_get(url, timeout=90, retries=0))
+        if parsed:
+            log.info("SST grid via %s", url.split("/erddap")[0])
+            return parsed
+    return None
+
+
 def parse_erddap_grid(text):
     """ERDDAP griddap CSV (time,[zlev,]lat,lon,value; 2 header rows) →
     (ISO date, [(lon, lat, value)]) with NaN cells (land) dropped."""
@@ -192,7 +212,8 @@ def parse_erddap_grid(text):
     for r in rows:
         v = _f(r[-1]) if r[-1] not in ("NaN", "") else None
         if v is not None:
-            cells.append((float(r[-2]), float(r[-3]), v))
+            lon = float(r[-2])
+            cells.append((lon - 360 if lon > 180 else lon, float(r[-3]), v))
     return (rows[0][0][:10], cells) if cells else None
 
 

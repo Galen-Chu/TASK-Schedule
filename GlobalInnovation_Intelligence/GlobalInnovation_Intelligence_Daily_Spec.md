@@ -41,7 +41,9 @@ ReliefWeb（403）、FAO 糧價 CSV（連結失效）、GDACS RSS（被擋；改
 2. **GDACS 清單含長期事件**（2022 年起的乾旱仍列在內）：只保留 `iscurrent` 或 `todate` 在 7 日內的橙／紅色警報。
 3. **GeoJSON 幾何深度不一**（GDACS／EONET 混 Point 與 Polygon）：一律經 `earth._lonlat()`。
 4. **GloFAS 格點要落在主河道**：高屏溪河口座標格點流量僅 ~20 m³/s，網格搜尋後改用 22.525N/120.375E（洪峰 >8,000）。
-5. 字型缺字：`CO₂` 的下標 ₂ 缺 → 一律寫 CO2；`³`、`²` 有字。
+5. **CoastWatch ERDDAP 對 GitHub runner IP 回 403**（本機正常；2026-11-30 首次 CI 只有 19/20）：海溫網格改為三鏡像
+   NCEI 本家（經度 0–360，由 parser 換算）→ upwell → CoastWatch，`test_sst_grid_falls_through_mirrors` 釘住順序。
+6. 字型缺字：`CO₂` 的下標 ₂ 缺 → 一律寫 CO2；`³`、`²` 有字。
 
 ## 3. 轉折的定義與方法（`detect.py`）
 

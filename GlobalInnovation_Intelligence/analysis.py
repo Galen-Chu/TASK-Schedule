@@ -39,7 +39,7 @@ def collect(today):
             for key in ("era5", "co2", "ch4", "seaice_n", "seaice_s", "oni", "sstoi", "ao")}
     jobs.update({key: (lambda k=key: E._json(E.fetch(k)))
                  for key in ("kp", "quakes", "gdacs", "eonet", "coral")})
-    jobs["sst_grid"] = lambda: E.parse_erddap_grid(E.fetch("sst_grid"))
+    jobs["sst_grid"] = E.fetch_sst_grid
     jobs.update({
         "volcano": E.fetch_volcano,
         "owid_renew": lambda: _owid("owid_renew"),

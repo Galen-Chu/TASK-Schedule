@@ -52,6 +52,23 @@ def test_parse_erddap_grid_drops_land_cells():
             "2026-11-27T12:00:00Z,0.0,0.125,-150.0,2.4\n2026-11-27T12:00:00Z,0.0,10.0,20.0,NaN\n")
     assert E.parse_erddap_grid(text) == ("2026-11-27", [(-150.0, 0.125, 2.4)])
     assert E.parse_erddap_grid("") is None
+    ncei = ("time,depth,latitude,longitude,anom\nUTC,m,degrees_north,degrees_east,Celsius\n"
+            "2026-11-28T12:00:00Z,0.0,0.125,210.125,2.1\n")
+    assert E.parse_erddap_grid(ncei)[1] == [(-149.875, 0.125, 2.1)]       # 0–360 → ±180
+
+
+def test_sst_grid_falls_through_mirrors(monkeypatch):
+    seen = []
+
+    def fake_get(url, timeout=60, retries=1):
+        seen.append(url)
+        if "upwell" in url:
+            return ("time,zlev,latitude,longitude,anom\nUTC,m,n,e,C\n"
+                    "2026-11-28T12:00:00Z,0.0,0.125,-150.0,2.0\n")
+        return None                                   # NCEI down / CoastWatch 403
+    monkeypatch.setattr(E, "_get", fake_get)
+    assert E.fetch_sst_grid() == ("2026-11-28", [(-150.0, 0.125, 2.0)])
+    assert "ncei" in seen[0] and "upwell" in seen[1] and len(seen) == 2
 
 
 def test_parse_owid_keeps_requested_entities():
@@ -143,6 +160,7 @@ def test_one_failing_source_never_sinks_the_others(monkeypatch):
         monkeypatch.setattr(E, name, lambda: None)
     monkeypatch.setattr(E, "fetch_taiwan_rivers", lambda today: None)
     monkeypatch.setattr(A, "_owid", lambda key: None)
+    monkeypatch.setattr(E, "fetch_sst_grid", lambda: None)
     raw = A.collect(datetime.date(2026, 11, 29))
     assert raw["coral"] is None and "era5" in calls and "quakes" in calls
     assert len(raw) == 20
