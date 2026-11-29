@@ -29,7 +29,8 @@ _SCOPES = ["https://www.googleapis.com/auth/drive.file"]
 _service = None
 _tried_init = False
 
-# Cache: subfolder name -> folder id, so we don't query/create per upload.
+# Cache: (parent id, subfolder name) -> folder id, so we don't query/create
+# per upload. Keyed by parent too: nested paths may reuse a name at two levels.
 _subfolder_cache = {}
 
 
@@ -85,8 +86,8 @@ def is_configured():
 
 def _ensure_subfolder(parent_id, name):
     """Find or create a subfolder ``name`` under ``parent_id``. Returns its id."""
-    if name in _subfolder_cache:
-        return _subfolder_cache[name]
+    if (parent_id, name) in _subfolder_cache:
+        return _subfolder_cache[(parent_id, name)]
     svc = _service_obj()
     if svc is None:
         return None
@@ -108,11 +109,41 @@ def _ensure_subfolder(parent_id, name):
                 body["parents"] = [parent_id]
             created = svc.files().create(body=body, fields="id").execute()
             folder_id = created.get("id")
-        _subfolder_cache[name] = folder_id
+        _subfolder_cache[(parent_id, name)] = folder_id
         return folder_id
     except Exception as exc:  # noqa: BLE001
         log.warning("Drive 子資料夾建立/查詢失敗 (%s)。", exc)
         return None
+
+
+def _folder_name(folder_id):
+    svc = _service_obj()
+    if svc is None or not folder_id:
+        return None
+    try:
+        return svc.files().get(fileId=folder_id, fields="name",
+                               supportsAllDrives=True).execute().get("name")
+    except Exception as exc:  # noqa: BLE001
+        log.info("Drive 根資料夾名稱查詢失敗 (%s)。", exc)
+        return None
+
+
+def _ensure_path(root_id, path):
+    """Resolve a ``a/b/c`` subfolder path under ``root_id`` (created lazily).
+
+    When the root folder itself is already named like the first segment
+    (DRIVE_FOLDER_ID points at ``ScheduleReport``), that segment is not
+    nested a second time. Returns the deepest folder id, or None.
+    """
+    parts = [p for p in str(path).split("/") if p.strip()]
+    if len(parts) > 1 and _folder_name(root_id) == parts[0]:
+        parts = parts[1:]
+    parent = root_id
+    for name in parts:
+        parent = _ensure_subfolder(parent, name)
+        if parent is None:
+            return None
+    return parent
 
 
 def upload_to_drive(file_path, folder_id=None, subfolder=None, report_id=None):
@@ -120,7 +151,8 @@ def upload_to_drive(file_path, folder_id=None, subfolder=None, report_id=None):
 
     ``folder_id``: root folder id (else the account's own Drive root).
     ``subfolder``/``report_id``: if given, place the file under a per-report
-        subfolder (created lazily) named by ``subfolder or report_id``.
+        subfolder (created lazily) named by ``subfolder or report_id``; a
+        ``/``-separated value is a nested path (see :func:`_ensure_path`).
     """
     svc = _service_obj()
     if svc is None:
@@ -135,7 +167,8 @@ def upload_to_drive(file_path, folder_id=None, subfolder=None, report_id=None):
     name = subfolder or report_id
     parent = folder_id
     if name:
-        parent = _ensure_subfolder(folder_id, name) or folder_id
+        parent = (_ensure_path(folder_id, name) if "/" in name
+                  else _ensure_subfolder(folder_id, name)) or folder_id
 
     try:
         from googleapiclient.http import MediaFileUpload

@@ -420,6 +420,33 @@ def fetch_yahoo_history(symbol, months=3):
     return out or None
 
 
+def fetch_yahoo_ohlc(symbol, months=6):
+    """Keyless daily OHLC history (for KD, which needs the high/low range).
+
+    Returns {"YYYY-MM-DD": [high, low, close]} (UTC session date — TW
+    sessions open 01:00 UTC, same calendar day), or None on failure.
+    """
+    import datetime as _dt
+    data = _yahoo_chart(symbol, f"interval=1d&range={months}mo")
+    try:
+        result = data["chart"]["result"][0]
+        ts = result["timestamp"]
+        q = result["indicators"]["quote"][0]
+        rows = zip(ts, q["high"], q["low"], q["close"])
+    except (KeyError, IndexError, TypeError):
+        return None
+    out = {}
+    for t, h, lo, c in rows:
+        if None in (h, lo, c):
+            continue
+        try:
+            d = _dt.datetime.fromtimestamp(t, tz=_dt.timezone.utc).strftime("%Y-%m-%d")
+        except (ValueError, OSError, OverflowError):
+            continue
+        out[d] = [round(float(h), 2), round(float(lo), 2), round(float(c), 2)]
+    return out or None
+
+
 def fetch_market_snapshot():
     """Fetch the Financial report's headline indicators from Yahoo Finance.
 
