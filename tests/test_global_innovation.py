@@ -47,6 +47,13 @@ def test_parse_gdacs_cleans_country_and_reads_polygon():
     assert g["to"] == "2026-11-27" and g["current"] is False
 
 
+def test_parse_erddap_grid_drops_land_cells():
+    text = ("time,zlev,latitude,longitude,anom\nUTC,m,degrees_north,degrees_east,degree_C\n"
+            "2026-11-27T12:00:00Z,0.0,0.125,-150.0,2.4\n2026-11-27T12:00:00Z,0.0,10.0,20.0,NaN\n")
+    assert E.parse_erddap_grid(text) == ("2026-11-27", [(-150.0, 0.125, 2.4)])
+    assert E.parse_erddap_grid("") is None
+
+
 def test_parse_owid_keeps_requested_entities():
     text = "entity,code,year,share\nWorld,OWID_WRL,2024,32.1\nTaiwan,TWN,2024,11.0\nMars,,2024,1\n"
     assert E.parse_owid(text) == {"World": [(2024, 32.1)], "Taiwan": [(2024, 11.0)]}
@@ -138,7 +145,7 @@ def test_one_failing_source_never_sinks_the_others(monkeypatch):
     monkeypatch.setattr(A, "_owid", lambda key: None)
     raw = A.collect(datetime.date(2026, 11, 29))
     assert raw["coral"] is None and "era5" in calls and "quakes" in calls
-    assert len(raw) == 19
+    assert len(raw) == 20
 
 
 def test_state_written_only_for_todays_run(tmp_path, monkeypatch):

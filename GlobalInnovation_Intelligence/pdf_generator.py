@@ -388,7 +388,7 @@ def _page_atmos(story, data, date_str, s):
 # ---- P4 -------------------------------------------------------------------------------------
 def _ice_panel(ice, width, title):
     if not ice:
-        return Ch.no_data(width, 200)
+        return Ch.no_data(width, 150)
     band = ice["band"]
     lo = [band.get(k, (None,))[0] for k in range(1, 367)]
     hi = [band.get(k, (None, None, None))[2] for k in range(1, 367)]
@@ -397,23 +397,33 @@ def _ice_panel(ice, width, title):
     if ice["record_year"]:
         lines.append((f"{ice['record_year']}（紀錄低）", _by_doy(ice["record_year_series"]), Ch.GRAYS[3], 1.0))
     lines.append((f"{ice['latest'][0].year}", _by_doy(ice["this_year"]), Ch.EMPH, 2.0))
-    return Ch.ts_panel(width, 200, 366, lines=lines, band=(lo, hi, Ch.HEX("#ECEFF3")),
+    return Ch.ts_panel(width, 150, 366, lines=lines, band=(lo, hi, Ch.HEX("#ECEFF3")),
                        x_labels={k: v for k, v in _month_labels().items() if int(v[:-1]) % 2 == 1},
                        title=title, unit="百萬km²", fmt="{:.0f}")
 
 
 def _page_ocean(story, data, date_str, s):
-    _header(story, "海洋與冰", "NOAA ENSO 指數・NSIDC 南北極海冰（灰帶＝1991–2020 範圍）・NOAA 珊瑚礁觀測站", date_str, s)
+    _header(story, "海洋與冰", "NOAA OISST 海溫距平・ENSO 指數・NSIDC 南北極海冰（灰帶＝1991–2020 範圍）", date_str, s)
+    sg = data.get("sst_grid")
+    if sg:
+        story.append(Ch.heatmap_world(W, sg["cells"], 2.5, 3,
+                                      title=f"海表溫度距平 {sg['date']}（相對 1991–2020）"))
+        story.append(_P(f"海洋網格中 {sg['warm_share']}% 偏暖 ≥ +1°C、{sg['cold_share']}% 偏冷 ≤ −1°C；"
+                        + (f"Niño 3.4 區平均 {sg['nino34']:+.2f}°C（赤道東太平洋暖舌即聖嬰的樣貌）。"
+                           if sg["nino34"] is not None else ""), s["note"]))
+    else:
+        story.append(Ch.no_data(W, 280, "海溫距平圖待補（NOAA ERDDAP 無回應）"))
+    story.append(Spacer(1, 4))
     en_ = data.get("enso")
     if en_:
         sr = en_["series"]
-        story.append(Ch.ts_panel(W, 160, len(sr), bars=("ONI", [v for _, _, v in sr], Ch.DIV_POS, Ch.DIV_NEG),
+        story.append(Ch.ts_panel(W, 110, len(sr), bars=("ONI", [v for _, _, v in sr], Ch.DIV_POS, Ch.DIV_NEG),
                                  refs=[(0.5, "+0.5 聖嬰"), (-0.5, "−0.5 反聖嬰")], zero=True,
                                  x_labels={i: lab.split()[1] for i, (lab, _, _) in enumerate(sr) if lab.startswith("DJF")},
                                  title=f"聖嬰指數 ONI（近 {len(sr)} 期）・目前：{en_['phase']}", fmt="{:+.1f}"))
     else:
-        story.append(Ch.no_data(W, 160))
-    story.append(Spacer(1, 6))
+        story.append(Ch.no_data(W, 110))
+    story.append(Spacer(1, 4))
     half = W / 2 - 4
     story.append(_side(_ice_panel(data.get("ice_n"), half, "北極海冰面積"),
                        _ice_panel(data.get("ice_s"), half, "南極海冰面積")))
@@ -430,15 +440,10 @@ def _page_ocean(story, data, date_str, s):
                      _P(f"{'高峰' if r.get('kind') == 'peak' else '低谷'} {r['date']:%m-%d}，之後 {r['since']:+.2f}"
                         if r.get("kind") else "—", s["cell_c"])])
     story.append(_table(rows, [40, 100, 70, 90, 80, W - 380], s))
-    story.append(Spacer(1, 6))
     coral = data.get("coral")
     if coral:
-        names = ["無壓力", "觀察", "警告", "警戒 1", "警戒 2", "警戒 3", "警戒 4", "警戒 5"]
-        counts = [sum(1 for c in coral if c[3] == k) for k in range(8)]
-        story.append(Ch.hbars(names, counts, W, row_h=10, title=f"珊瑚白化熱壓力：{len(coral)} 個觀測站的警戒等級分布",
-                              pos=Ch.CAT["green"], value_fmt="{:.0f}", unit=" 站"))
-    else:
-        story.append(Ch.no_data(W, 100))
+        hot = sum(1 for c in coral if c[3] >= 3)
+        story.append(_P(f"珊瑚白化：{len(coral)} 個觀測站中 {hot} 站達警戒等級 1 以上（位置見 P2 地圖綠點）。", s["note"]))
 
 
 # ---- P5 -------------------------------------------------------------------------------------
@@ -637,7 +642,8 @@ def _page_method(story, data, date_str, s):
     for a, b, c in [
         ("大氣", "Copernicus ERA5 全球地表氣溫（Climate Pulse）", "每日・1940 起"),
         ("溫室氣體", "NOAA GML：Mauna Loa CO2 日值、全球 CH4 月均", "每日・1974 起／每月"),
-        ("海洋", "NOAA CPC：ONI、Niño 3.4；NOAA Coral Reef Watch 觀測站", "每月・1950/1982 起／每日"),
+        ("海洋", "NOAA OISST 海溫距平網格（ERDDAP 伺服器端取 2.5°）；NOAA CPC ONI、Niño 3.4；Coral Reef Watch",
+         "每日（延遲約 2 日）／每月"),
         ("冰凍圈", "NSIDC Sea Ice Index v4 南北極海冰面積", "每日・1978 起"),
         ("大氣環流／太空", "NOAA CPC 北極振盪 AO；NOAA SWPC 地磁 Kp", "每月／每 3 小時"),
         ("地圈與災害", "USGS 地震、GDACS 災害警報、NASA EONET、Smithsonian 火山週報", "即時～每週"),
@@ -661,7 +667,8 @@ def _page_method(story, data, date_str, s):
     story.append(Spacer(1, 6))
     story.append(_P(f"本次執行：{data.get('sources_ok_n', 0)}/{data.get('sources_total', 0)} 個來源成功"
                     + (f"；缺漏：{'、'.join(data.get('sources_missing'))}（相關圖表標示待補）" if data.get("sources_missing") else "")
-                    + "。熱力網格地圖（全球溫度距平場）需 Copernicus 帳號與大量下載，本期未納入。"
+                    + "。海溫熱力圖經 NOAA ERDDAP 在伺服器端降為 2.5° 網格以 CSV 取得（約 470 KB），無需金鑰與 NetCDF；"
+                      "陸地氣溫月網格（GISTEMP）評估可行，暫未納入。"
                     "資料配色經色盲可辨識度驗證；燈號一律附圖示與文字。", s["note"]))
 
 

@@ -58,7 +58,7 @@ class InnovationReportScheduler(BaseReportScheduler):
         data = A.build({}, day)
         data["sources_missing"] = ["全部"]
         data["_source"] = "none"
-        return self._finish(data, [], 19)
+        return self._finish(data, [], 20)
 
     def render_pdf(self, data):
         from GlobalInnovation_Intelligence.pdf_generator import generate_pdf

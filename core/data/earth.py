@@ -32,6 +32,11 @@ URLS = {
     "eonet": "https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=30",
     "volcano": "https://volcano.si.edu/news/WeeklyVolcanoRSS.xml",
     "coral": "https://coralreefwatch.noaa.gov/product/vs/vs_polygons.json",
+    # NOAA OISST v2.1 NRT SST anomaly via ERDDAP, sub-sampled SERVER-SIDE to a
+    # 2.5° grid (stride 10) and served as CSV: ~470 KB, no NetCDF dependency,
+    # ~2-day lag. This is what made the heatmap (option C) cheap.
+    "sst_grid": ("https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21NrtAgg_LonPM180.csv?"
+                 "anom%5B(last)%5D%5B(0.0)%5D%5B(-89.875):10:(89.875)%5D%5B(-179.875):10:(179.875)%5D"),
     "owid_renew": "https://ourworldindata.org/grapher/share-electricity-renewables.csv?useColumnShortNames=true",
     "owid_co2": "https://ourworldindata.org/grapher/annual-co2-emissions-per-country.csv?useColumnShortNames=true",
 }
@@ -175,6 +180,20 @@ def parse_sstoi(text):
             except ValueError:
                 pass
     return out
+
+
+def parse_erddap_grid(text):
+    """ERDDAP griddap CSV (time,[zlev,]lat,lon,value; 2 header rows) →
+    (ISO date, [(lon, lat, value)]) with NaN cells (land) dropped."""
+    rows = list(csv.reader(io.StringIO(text or "")))[2:]
+    if not rows:
+        return None
+    cells = []
+    for r in rows:
+        v = _f(r[-1]) if r[-1] not in ("NaN", "") else None
+        if v is not None:
+            cells.append((float(r[-2]), float(r[-3]), v))
+    return (rows[0][0][:10], cells) if cells else None
 
 
 def parse_ao(text):

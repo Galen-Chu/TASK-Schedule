@@ -332,6 +332,44 @@ def world_map(width, points=(), numbered=()):
     return d
 
 
+def heatmap_world(width, cells, step, lim, title="", unit="°C"):
+    """Gridded field on Equal Earth: each (lon, lat, value) cell is a
+    projected quad, diverging blue↔gray↔red clamped at ±lim (gray = 0, the
+    diverging rule), land drawn on top with a coast line, colour bar above."""
+    height = width * _YMAX / _XMAX
+
+    def P(lon, lat):
+        x, y = equal_earth(max(-180, min(180, lon)), max(-90, min(90, lat)))
+        return (x / _XMAX + 1) / 2 * width, (y / _YMAX + 1) / 2 * height
+
+    def col(v):
+        k = max(-1.0, min(1.0, v / lim))
+        g = (0.88, 0.88, 0.88)
+        tgt = DIV_POS.rgb() if k > 0 else DIV_NEG.rgb()
+        return colors.Color(*[x + (t - x) * abs(k) for x, t in zip(g, tgt)])
+
+    d = Drawing(width, height + 30)
+    edge = [P(-180, la) for la in range(-90, 91, 2)] + [P(180, la) for la in range(90, -91, -2)]
+    d.add(Polygon([c for p in edge for c in p], fillColor=OCEAN, strokeColor=None))
+    h = step / 2
+    for lon, lat, v in cells:
+        q = [P(lon - h, lat - h), P(lon + h, lat - h), P(lon + h, lat + h), P(lon - h, lat + h)]
+        c = col(v)
+        d.add(Polygon([z for p in q for z in p], fillColor=c, strokeColor=c, strokeWidth=0.25))
+    for ring in _rings("world_land_110m.json"):
+        d.add(Polygon([c for lo, la in ring for c in P(lo, la)], fillColor=LAND, strokeColor=T.INK,
+                      strokeWidth=0.3))
+    bx, bw = width - 250, 240
+    for i in range(48):
+        v = -lim + (i + 0.5) * 2 * lim / 48
+        d.add(Rect(bx + i * bw / 48, height + 16, bw / 48 + 0.2, 7, fillColor=col(v), strokeColor=None))
+    for v in (-lim, -lim / 2, 0, lim / 2, lim):
+        _txt(d, bx + (v + lim) / (2 * lim) * bw, height + 7, f"{v:+g}" if v else "0", anchor="middle")
+    _txt(d, bx + bw + 4, height + 16, unit)
+    _txt(d, 0, height + 17, title, size=7.6, color=T.NAVY)
+    return d
+
+
 def taiwan_map(width, height, points=()):
     """points = [(lon, lat, fill, label[, side])] on a 119.2–122.3E / 21.8–25.4N
     frame; side 'left' puts the label left of the marker (de-clutters

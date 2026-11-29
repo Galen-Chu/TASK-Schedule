@@ -39,6 +39,7 @@ def collect(today):
             for key in ("era5", "co2", "ch4", "seaice_n", "seaice_s", "oni", "sstoi", "ao")}
     jobs.update({key: (lambda k=key: E._json(E.fetch(k)))
                  for key in ("kp", "quakes", "gdacs", "eonet", "coral")})
+    jobs["sst_grid"] = lambda: E.parse_erddap_grid(E.fetch("sst_grid"))
     jobs.update({
         "volcano": E.fetch_volcano,
         "owid_renew": lambda: _owid("owid_renew"),
@@ -209,6 +210,16 @@ def build(raw, today):
     data["volcano"] = raw.get("volcano")
     coral = E.parse_coral(raw.get("coral"))
     data["coral"] = coral if raw.get("coral") else None
+    sg = raw.get("sst_grid")
+    if sg:
+        day, cells = sg
+        n34 = [v for lon, lat, v in cells if -170 <= lon <= -120 and -5 <= lat <= 5]
+        data["sst_grid"] = {"date": day, "cells": cells,
+                            "warm_share": round(sum(1 for *_, v in cells if v >= 1) / len(cells) * 100, 1),
+                            "cold_share": round(sum(1 for *_, v in cells if v <= -1) / len(cells) * 100, 1),
+                            "nino34": round(sum(n34) / len(n34), 2) if n34 else None}
+    else:
+        data["sst_grid"] = None
     data["owid_renew"] = raw.get("owid_renew")
     data["owid_co2"] = raw.get("owid_co2")
     data["tw_weather"] = raw.get("tw_weather")
