@@ -223,13 +223,33 @@ def load_store(name, default):
         return default
 
 
+def _is_date_keyed(obj):
+    return isinstance(obj, dict) and bool(obj) and all(
+        isinstance(k, str) and len(k) == 10 and k[4] == "-" for k in obj)
+
+
+def _dumps(obj, indent=""):
+    """Sorted JSON with one session per line, so the daily git diff is just
+    the appended dates instead of a rewritten single-line blob. Dicts nest
+    line by line until a date-keyed level; below that, values are compact."""
+    compact = dict(ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    if not isinstance(obj, dict) or not obj:
+        return json.dumps(obj, **compact)
+    inner = indent + " "
+    parts = []
+    for k in sorted(obj):
+        v = obj[k]
+        nest = isinstance(v, dict) and not _is_date_keyed(obj)
+        body = _dumps(v, inner) if nest else json.dumps(v, **compact)
+        parts.append(f"{inner}{json.dumps(k, ensure_ascii=False)}:{body}")
+    return "{\n" + ",\n".join(parts) + "\n" + indent + "}"
+
+
 def save_store(name, obj):
     os.makedirs(STORE_DIR, exist_ok=True)
     tmp = _path(name) + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
-        # sort_keys keeps the daily git diff to the appended sessions only
-        json.dump(obj, f, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-        f.write("\n")
+        f.write(_dumps(obj) + "\n")
     os.replace(tmp, _path(name))
 
 
