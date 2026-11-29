@@ -3,7 +3,7 @@
 
 Pipeline: accumulate TWSE history (missing sessions only) → leader-stock
 OHLC from Yahoo → indicators + rule-based trend/entry model → 7-page PDF +
-markdown + JSON digest → Drive ``ScheduleReport/financial_investigation``.
+markdown + JSON digest → Drive ``ScheduleReport/financial_investigation`` (DRIVE_FOLDER_ID = ScheduleReport).
 
 Runs in the same 06:18 Taipei CI job as the other daily reports, so the
 newest session is the previous trading day's close. Deterministic — no LLM.
@@ -23,7 +23,9 @@ from core.data.fetchers import fetch_yahoo_ohlc
 from core.dispatch.drive_uploader import upload_to_drive
 from TWStock_Intelligence.analysis import build_analysis, sample_stores
 
-DRIVE_PATH = "ScheduleReport/financial_investigation"
+# Relative to DRIVE_FOLDER_ID, which IS the ScheduleReport folder — the
+# file lands in ScheduleReport/financial_investigation.
+DRIVE_PATH = "financial_investigation"
 
 
 class TWStockReportScheduler(BaseReportScheduler):

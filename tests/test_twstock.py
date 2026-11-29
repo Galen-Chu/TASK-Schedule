@@ -164,14 +164,13 @@ def test_worst_case_layout_stays_seven_pages():
     assert pages == 7
 
 
-def test_drive_nested_path_skips_root_named_segment(monkeypatch):
+def test_drive_path_is_relative_to_root(monkeypatch):
+    """DRIVE_FOLDER_ID is the ScheduleReport folder itself: the report path
+    must be one level under it, never re-nesting the root name."""
     from core.dispatch import drive_uploader as D
+    from TWStock_Intelligence.cloud_daily_twstock_report_scheduler import DRIVE_PATH
+    assert DRIVE_PATH == "financial_investigation"
     made = []
-    monkeypatch.setattr(D, "_folder_name", lambda fid: "ScheduleReport")
     monkeypatch.setattr(D, "_ensure_subfolder", lambda parent, name: made.append(name) or f"{parent}/{name}")
-    assert D._ensure_path("ROOT", "ScheduleReport/financial_investigation") == "ROOT/financial_investigation"
-    assert made == ["financial_investigation"]
-    made.clear()
-    monkeypatch.setattr(D, "_folder_name", lambda fid: "Reports")
-    assert D._ensure_path("ROOT", "ScheduleReport/financial_investigation") == \
-        "ROOT/ScheduleReport/financial_investigation"
+    assert D._ensure_path("ROOT", "a/b") == "ROOT/a/b"
+    assert made == ["a", "b"]

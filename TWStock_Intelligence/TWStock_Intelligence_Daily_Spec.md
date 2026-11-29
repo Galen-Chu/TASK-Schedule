@@ -12,7 +12,7 @@
 | 資料時點 | 前一交易日收盤（06:18 執行時當日尚未開盤） |
 | PDF | `output/{date}_TWStock_Intelligence_台股技術趨勢日報.pdf`，固定 7 頁（CI 斷言） |
 | Obsidian | 同基底名 `.md` ＋ `.json` digest（`meta.report_id = "twstock"`） |
-| Drive | `ScheduleReport/financial_investigation`（`upload_to_drive` 多層路徑；若 `DRIVE_FOLDER_ID` 本身就叫 `ScheduleReport`，不重複建立該層） |
+| Drive | `ScheduleReport/financial_investigation`：`DRIVE_FOLDER_ID` 就是 `ScheduleReport`，程式內路徑寫相對的 `financial_investigation`。`drive.file` 授權讀不到使用者手建資料夾的名稱（404），**不可**用名稱比對自動跳層（2026-11-29 首跑因此多建一層 `ScheduleReport/ScheduleReport/…`） |
 | 單獨執行 | `python main.py twstock [--date YYYY-MM-DD]` |
 
 ## 2. 資料源與歷史庫

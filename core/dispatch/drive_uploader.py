@@ -116,28 +116,17 @@ def _ensure_subfolder(parent_id, name):
         return None
 
 
-def _folder_name(folder_id):
-    svc = _service_obj()
-    if svc is None or not folder_id:
-        return None
-    try:
-        return svc.files().get(fileId=folder_id, fields="name",
-                               supportsAllDrives=True).execute().get("name")
-    except Exception as exc:  # noqa: BLE001
-        log.info("Drive 根資料夾名稱查詢失敗 (%s)。", exc)
-        return None
-
-
 def _ensure_path(root_id, path):
-    """Resolve a ``a/b/c`` subfolder path under ``root_id`` (created lazily).
+    """Resolve an ``a/b/c`` subfolder path under ``root_id`` (created lazily).
 
-    When the root folder itself is already named like the first segment
-    (DRIVE_FOLDER_ID points at ``ScheduleReport``), that segment is not
-    nested a second time. Returns the deepest folder id, or None.
+    The path is always RELATIVE to the root folder. Do not try to detect the
+    root's own name to skip a segment: under the ``drive.file`` scope the
+    app cannot read metadata of a folder the user created by hand
+    (files.get → 404), so such a check silently fails and nests the root
+    name twice (2026-11-29: ScheduleReport/ScheduleReport/...).
+    Returns the deepest folder id, or None.
     """
     parts = [p for p in str(path).split("/") if p.strip()]
-    if len(parts) > 1 and _folder_name(root_id) == parts[0]:
-        parts = parts[1:]
     parent = root_id
     for name in parts:
         parent = _ensure_subfolder(parent, name)

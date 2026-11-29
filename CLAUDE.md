@@ -26,7 +26,11 @@ GitHub Actions 每日 07:30 台北（23:30 UTC）產出，共用 `core/` 核心
   * 版面防線：P5 14 列，任何格多一行即溢頁——龍頭欄固定兩行，
     `test_worst_case_layout_stays_seven_pages` 釘住最壞情況。
   * 首日實績（本機 2026-11-29，資料截至 11-27）：加權 39,308、20 日 −13%、投票 −5 空頭、
-    32 類中 28 類空頭 → 「不宜買進・空頭趨勢」。Drive 巢狀路徑待 CI 首跑 log 驗證。
+    32 類中 28 類空頭 → 「不宜買進・空頭趨勢」。CI 首跑 7/7/7/7 綠燈。
+  * **Drive 地雷**：`DRIVE_FOLDER_ID` 本身就是 ScheduleReport；`drive.file` 授權對使用者
+    手建資料夾 files.get 回 404，「根目錄同名就跳層」的判斷無效 → 首跑多建一層
+    `ScheduleReport/ScheduleReport/financial_investigation`。已改：`DRIVE_PATH` 寫相對路徑
+    `financial_investigation`，移除名稱比對。
 - 2026-11-10（月刊回饋兩項：訊號分數鑑別度＋Global 規則版摘要）：
   * **訊號分數改分級制**（月刊：32 天恆 50 全🟡）。根因＝舊模型單段二元：
     融資 9.0~9.6M 整月不觸發 +15、VIX<25 不觸發 +10、**利差>0 的 +10 與
