@@ -1,7 +1,7 @@
 # TASK-Schedule 開發指南（Claude Session 接續用）
 
 雲端排程每日報告系統：六份 7 頁 A4 PDF（Financial / Global / Spiritual / TWStock 台股技術趨勢 / Incarnation 靈魂回溯〔私人〕 / GlobalInnovation 全球生態脈動），
-GitHub Actions 每日 07:30 台北（23:30 UTC）產出，共用 `core/` 核心
+GitHub Actions 每日 06:18 台北（22:18 UTC，cron `18 22 * * *`）產出，共用 `core/` 核心
 （ReportLab 排版、RSS 檢索語料庫、Gemini 選用增強、統一設計 token）。
 詳細規格見 README.md 與各報告資料夾的 `*_Spec.md`。
 
@@ -280,6 +280,23 @@ python scripts/fetch_fonts.py # 重建 fonts/ 靜態字型（見下方字型地�
    防線：`scripts/check_encoding.py` 已掛 CI（checkout 後 fail-fast）與
    pre-commit（`git config core.hooksPath .githooks` 一次性啟用）；大量
    寫入中文靜態資料後仍應即時目視。未來報告資料的字串斷言可掛同一入口。
+
+## 觀察驗收期（2026-11-30 歸檔；三份新報告上線後）
+
+2026-11-29 新增三份報告（twstock／incarnation〔私人〕／innovation），已推 main、CI 綠燈、
+Drive 路徑確認。Galen 決議「先收尾歸檔，後續再觀察驗收」——接續時先逐項看下表，
+有異常再開發；**沒有異常就不要主動改版**。
+
+| 報告 | 驗收觀察點（看哪裡） |
+|---|---|
+| 全部 | 排程 run（event=schedule）每日成功、六份 PDF 皆 7 頁；Drive 各子資料夾每日一份（push 觸發會多傳，屬已知行為） |
+| twstock | `data/twstock/` 每個交易日由 schedule run commit 增量（sectors +1、TAIEX 當月更新）；12-29 前後龍頭名單 30 日重算；P7 回測數字隨資料延伸 |
+| incarnation | 只在 Drive `spiritual_incarnation`，**公開 artifact 不得出現**（下載 daily-reports／daily-notes 檢查檔名）；Galen 寫 life/dreams 後回溯頁出現內容、日誌只記天數 |
+| innovation | 每日 log「來源成功 20/20」（SST 應 via NCEI）；12-01 起 P1「比昨天多了什麼」有內容（`data/global_innovation/state.json` 由 schedule run commit）；GDACS 只剩近 7 日事件；下雨時河川狀態是否合理轉「偏高」 |
+
+可能的後續（皆待 Galen 決定）：陸地氣溫月熱力圖（GISTEMP，已原型）、NASA FIRMS 火點（需註冊）、
+twstock 結論回饋 Financial 台股燈號、Human Design 四箭頭／擢升落陷、twstock 繪圖遷移到 `core/charts.py`、
+Gemini 儲值後各報告的 AI 敘事。
 
 ## 接下來最可能做的事（2026-10-02 結案盤點）
 
