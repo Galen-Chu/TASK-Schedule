@@ -34,6 +34,7 @@ on:
       - 'Global_Intelligence/**'
       - 'Spiritual_Intelligence/**'
       - 'TWStock_Intelligence/**'
+      - 'Incarnation_Intelligence/**'
       - 'main.py'
       - 'requirements.txt'
       - '.github/workflows/daily_reports.yml'
@@ -51,6 +52,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      HAS_JOURNAL_KEY: ${{ secrets.JOURNAL_DEPLOY_KEY != '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -125,8 +128,28 @@ jobs:
             echo "GCP_SA_KEY not set — Drive upload will be skipped."
           fi
 
+      # 靈魂回溯與生成計劃 reads Galen's PRIVATE journal. Sparse checkout of
+      # daily/life + daily/dreams only (work entries hold company-confidential
+      # content and are never downloaded). Read-only deploy key; skipped when
+      # the secret is absent and never on pull_request events. Nothing from
+      # _journal/ may reach logs, artifacts or data/ (public repo).
+      - name: Checkout private journal (life/dreams only)
+        if: env.HAS_JOURNAL_KEY == 'true' && github.event_name != 'pull_request'
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: Galen-Chu/Obsidian_Journal
+          ssh-key: ${{ secrets.JOURNAL_DEPLOY_KEY }}
+          path: _journal
+          sparse-checkout: |
+            daily/life
+            daily/dreams
+          sparse-checkout-cone-mode: true
+          persist-credentials: false
+
       - name: Build all reports
         env:
+          JOURNAL_DIR: _journal
           DATE: ${{ github.event.inputs.date }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           BLS_API_KEY: ${{ secrets.BLS_API_KEY }}
@@ -162,6 +185,14 @@ jobs:
               print(f"{pages} pages  {os.path.getsize(p):>8} bytes  {os.path.basename(p)}")
               assert pages == expect, f"{p} expected {expect} pages, got {pages}"
           print(f"\nOK: {len(pdfs)} PDF(s), page counts verified.")
+          # Private reports (output/private/ -> Drive only, never an
+          # artifact): verify page counts, print nothing but the count.
+          priv = sorted(glob.glob("output/private/*.pdf"))
+          assert priv, "no private PDF produced!"
+          for p in priv:
+              pages = len(re.findall(rb"/Type\s*/Page[^s]", open(p, "rb").read()))
+              print(f"{pages} pages  (private report)")
+              assert pages == 7, f"private report expected 7 pages, got {pages}"
           PY
 
       - name: Upload PDF artifacts

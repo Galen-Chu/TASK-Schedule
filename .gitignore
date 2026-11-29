@@ -14,6 +14,8 @@ fonts/*.otf
 fonts/*.ttc
 
 # Local config with secrets / personal data
+# Private Obsidian_Journal sparse checkout (CI: life/dreams only) — never commit
+_journal/
 config/spark.yaml
 config/birth-profile.yaml
 .env

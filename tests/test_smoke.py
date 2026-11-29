@@ -2,7 +2,7 @@
 
 These build real PDFs into a temp output dir. They require the CJK font to
 resolve (the CI workflow and Dockerfile install it). Page counts:
-financial / global / spiritual / twstock = 7, macro = 1.
+financial / global / spiritual / twstock / incarnation = 7, macro = 1.
 """
 import os
 import re
@@ -20,6 +20,7 @@ EXPECTED_PAGES = {
     "global": 7,
     "spiritual": 7,
     "twstock": 7,
+    "incarnation": 7,
     "macro": 1,
 }
 REPORT_MODULES = {
@@ -27,6 +28,8 @@ REPORT_MODULES = {
     "global": ("Global_Intelligence.cloud_daily_global_report_scheduler", "GlobalReportScheduler"),
     "spiritual": ("Spiritual_Intelligence.cloud_daily_spiritual_report_scheduler", "SpiritualReportScheduler"),
     "twstock": ("TWStock_Intelligence.cloud_daily_twstock_report_scheduler", "TWStockReportScheduler"),
+    "incarnation": ("Incarnation_Intelligence.cloud_daily_incarnation_report_scheduler",
+                    "IncarnationReportScheduler"),
     "macro": ("Financial_Intelligence.monthly_macro_scheduler", "MonthlyMacroScheduler"),
 }
 
