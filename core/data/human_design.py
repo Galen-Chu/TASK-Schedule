@@ -5,8 +5,9 @@ Extends the Sun-only helpers in :mod:`core.data.divination` (mandala order,
 
 * 13 bodies × Personality (birth) + Design (Sun 88° of arc earlier)
   = 26 activations — Sun, Earth, North/South Node, Moon, Mercury, Venus,
-  Mars, Jupiter, Saturn, Uranus, Neptune, Pluto. Nodes use the TRUE node
-  (``NODE_KIND``; switchable if a reference chart disagrees).
+  Mars, Jupiter, Saturn, Uranus, Neptune, Pluto. Nodes use the TRUE node:
+  verified 26/26 against Galen's official chart (2026-11-29) — the mean
+  node misses two node lines (28.5/44.4 vs official 28.4/44.5).
 * 36 channels → 9 centers → Type, Authority, Definition, Profile,
   Incarnation Cross (angle from the profile; names are NOT tabulated here —
   the 192 cross names are left to the official chart, see the spec).

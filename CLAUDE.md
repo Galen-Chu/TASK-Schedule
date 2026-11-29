@@ -11,7 +11,7 @@ GitHub Actions 每日 07:30 台北（23:30 UTC）產出，共用 `core/` 核心
   `Incarnation_Intelligence/Incarnation_Intelligence_Daily_Spec.md`（含 Galen 決策紀錄）。
   * 完整人類圖引擎 `core/data/human_design.py`（26 啟動點、36 通道、類型/權威/定義/交叉、
     流日 overlay）。Galen＝Generator／Sacral／5/1／Triple Split／Left Angle 42/32|60/56
-    （測試釘住；**待 Galen 以官方圖確認**，交點用真交點）。
+    （**已對照官方圖 26/26 一致**，交點必用真交點；平均交點錯兩爻）。
   * 文字＝規則＋`content.py` 自寫庫（英文原名＋中文括號；只引短名稱，釋義全自寫——版權）。
     語氣鐵則：邀請不指令、不做負面預測、每頁把決定交還內在權威（報告不能變新的外界權威）。
   * **隱私地雷（public repo）**：輸出全進 `output/private/`（artifact glob 不收）、只上 Drive

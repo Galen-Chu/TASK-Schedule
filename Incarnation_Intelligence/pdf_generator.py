@@ -625,7 +625,7 @@ def _page_method(story, data, date_str, s):
     a = C.AUTHORITIES[natal["authority"]]
     g = natal["cross"]["gates"]
     p, d = natal["personality"], natal["design"]
-    story.append(_P("<b>【本命驗證清單】請對照你的官方人類圖</b>", s["h1"]))
+    story.append(_P("<b>【本命驗證】已與官方人類圖對照：26 個啟動點全部一致（2026-11-29）</b>", s["h1"]))
     rows = [_th(("項目", "本報告計算結果"), s)]
     for k, v in [
         ("類型／權威", f"{C.term(t['en'], t['zh'])}／{C.term(a['en'], a['zh'])}"),
@@ -635,7 +635,7 @@ def _page_method(story, data, date_str, s):
         ("本命通道", "、".join(_ch_short(c) for c in natal["channels"]) or "—"),
         ("南北交點", f"個性 {p['north_node']['gate']}.{p['north_node']['line']}／{p['south_node']['gate']}.{p['south_node']['line']}　"
                      f"設計 {d['north_node']['gate']}.{d['north_node']['line']}／{d['south_node']['gate']}.{d['south_node']['line']}"
-                     "（真交點；若官方圖爻線不同，可改用平均交點）"),
+                     "（真交點；平均交點會偏差一爻，已以官方圖確認）"),
     ]:
         rows.append([_P(f"<b>{k}</b>", s["cell"]), _P(v, s["cell"])])
     story.append(_table(rows, [90, T.PRINTABLE_WIDTH - 90], s))

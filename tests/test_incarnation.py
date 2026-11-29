@@ -45,9 +45,29 @@ def test_definition_counts_components():
     assert H.definition(H.defined_centers(chans), chans) == "single"
 
 
+# Galen's official chart (screenshot supplied 2026-11-29), order:
+# sun, earth, moon, north node, south node, mercury … pluto.
+_ORDER = ["sun", "earth", "moon", "north_node", "south_node", "mercury", "venus",
+          "mars", "jupiter", "saturn", "uranus", "neptune", "pluto"]
+_OFFICIAL = {
+    "design": ["60.1", "56.1", "31.1", "44.5", "24.5", "13.3", "9.5", "59.2", "9.3",
+               "37.5", "60.1", "61.3", "14.6"],
+    "personality": ["42.5", "32.5", "57.6", "28.4", "27.4", "42.6", "22.5", "7.3", "5.4",
+                    "22.3", "60.5", "61.6", "34.1"],
+}
+
+
+def test_matches_official_chart_all_26_activations():
+    """26/26 gate.line equal to the official chart. The node lines (28.4 /
+    44.5) only match with the TRUE node — the mean node gives 28.5 / 44.4."""
+    c = H.natal_chart(datetime.datetime(1995, 4, 15, 4, 52))
+    for side, expected in _OFFICIAL.items():
+        got = [f"{c[side][b]['gate']}.{c[side][b]['line']}" for b in _ORDER]
+        assert got == expected, side
+
+
 def test_galen_natal_chart():
-    """1995-04-15 12:52 Taipei (04:52 UT) — pinned until checked against the
-    official chart (see the P7 verification list)."""
+    """1995-04-15 12:52 Taipei (04:52 UT); verified against the official chart."""
     c = H.natal_chart(datetime.datetime(1995, 4, 15, 4, 52))
     assert c["type"] == "generator" and c["authority"] == "sacral"
     assert c["profile"] == (5, 1) and c["definition"] == "triple_split"
