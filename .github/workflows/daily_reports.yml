@@ -33,6 +33,7 @@ on:
       - 'Financial_Intelligence/**'
       - 'Global_Intelligence/**'
       - 'Spiritual_Intelligence/**'
+      - 'TWStock_Intelligence/**'
       - 'main.py'
       - 'requirements.txt'
       - '.github/workflows/daily_reports.yml'
@@ -145,7 +146,8 @@ jobs:
           find output -type f | sort
           echo "::endgroup::"
           # Verify each PDF exists and report page counts
-          # financial=7 (P1 Market Intelligence + 6 quant), global=7 (P1 trend + 6 domains), spiritual=7 (5 systems + I Ching + Tarot), macro=1
+          # financial=7 (P1 Market Intelligence + 6 quant), global=7 (P1 trend + 6 domains), spiritual=7 (5 systems + I Ching + Tarot),
+          # twstock=7 (overview + TAIEX technicals + 3 sector pages + rotation + method), macro=1
           python - <<'PY'
           import glob, re, os, sys
           pdfs = sorted(glob.glob("output/*.pdf"))
@@ -184,8 +186,10 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
-      # The retrieval corpus (data/retrieval/*.jsonl) must persist across the
-      # ephemeral runner, so the scheduled run commits it back to the repo.
+      # The retrieval corpus (data/retrieval/*.jsonl) and the twstock price
+      # history (data/twstock/*.json — MA240/MACD need ~1y of sessions that
+      # TWSE serves one day per call) must persist across the ephemeral
+      # runner, so the scheduled run commits them back to the repo.
       # data/** is NOT in the push paths-filter, so this commit won't re-trigger.
       - name: Accumulate retrieval corpus
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
