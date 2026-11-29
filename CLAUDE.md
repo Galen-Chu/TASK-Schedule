@@ -1,12 +1,32 @@
 # TASK-Schedule 開發指南（Claude Session 接續用）
 
-雲端排程每日報告系統：三份 7 頁 A4 PDF（Financial / Global / Spiritual），
+雲端排程每日報告系統：四份 7 頁 A4 PDF（Financial / Global / Spiritual / TWStock 台股技術趨勢），
 GitHub Actions 每日 07:30 台北（23:30 UTC）產出，共用 `core/` 核心
 （ReportLab 排版、RSS 檢索語料庫、Gemini 選用增強、統一設計 token）。
 詳細規格見 README.md 與各報告資料夾的 `*_Spec.md`。
 
-## 當前狀態（2026-11-10 更新）
+## 當前狀態（2026-11-29 更新）
 
+- 2026-11-29（**第四份報告：台股技術趨勢日報 `twstock`**，Galen 立項）：
+  * 需求：用成交量／均線／KD／MACD 判定台股多空並評估買進；32 類股依產業整理；
+    類股 KD 用市值龍頭股代算；7 頁；Drive `ScheduleReport/financial_investigation`；
+    **暫不回饋 Financial**（穩定後再評估）。規格＝`TWStock_Intelligence/TWStock_Intelligence_Daily_Spec.md`。
+  * 模型（`TWStock_Intelligence/indicators.py` 單一門檻來源）：六項 ±1 投票
+    （收盤/MA20、MA20/MA60、MA60 斜率、DIF 零軸、OSC、量價）≥+3 多頭／≤−3 空頭；
+    買進＝趨勢 × KD 時機 3×3 矩陣（KD 只管時機）。純規則、無 LLM。
+  * 資料：`core/data/twse_history.py` 增量累積 `data/twstock/`（CI 的 `git add data/`
+    commit 回 repo）。本機已回補：大盤 2015-01～（2,900 日）、類股 2025-10～（280 日）。
+    龍頭股每 30 日以 OpenAPI 市值重算（塑膠龍頭是南亞、電子通路是文曄，非直覺）。
+  * **地雷：TWSE 限流回 HTTP 307**——兩個回補並行（~1 次/秒）即觸發；初版把抓取失敗
+    誤記為休市日（`no_trade`），12 月 7 個交易日被永久跳過。已修：失敗退避重試→停止，
+    只有 TWSE 明確「沒有符合條件的資料」才記休市（有回歸測試）。回補務必單程序、間隔 ≥2 秒。
+  * **回測結論（誠實揭露，寫在 Spec §5 與 P7）**：大盤 10 年，判定空頭時 20 日內跌逾
+    10% 機率 13.1% vs 多頭 3.1%（下檔風險區分力明確），但平均報酬無預測力；類股一年
+    資料中多頭類股下檔反而更大。定位＝風險過濾器，不調參避免過擬合。
+  * 版面防線：P5 14 列，任何格多一行即溢頁——龍頭欄固定兩行，
+    `test_worst_case_layout_stays_seven_pages` 釘住最壞情況。
+  * 首日實績（本機 2026-11-29，資料截至 11-27）：加權 39,308、20 日 −13%、投票 −5 空頭、
+    32 類中 28 類空頭 → 「不宜買進・空頭趨勢」。Drive 巢狀路徑待 CI 首跑 log 驗證。
 - 2026-11-10（月刊回饋兩項：訊號分數鑑別度＋Global 規則版摘要）：
   * **訊號分數改分級制**（月刊：32 天恆 50 全🟡）。根因＝舊模型單段二元：
     融資 9.0~9.6M 整月不觸發 +15、VIX<25 不觸發 +10、**利差>0 的 +10 與
@@ -165,7 +185,10 @@ GitHub Actions 每日 07:30 台北（23:30 UTC）產出，共用 `core/` 核心
 ## 常用指令
 
 ```bash
-python main.py all            # 產三份報告到 output/
+python main.py all            # 產四份每日報告到 output/
+python main.py twstock        # 台股技術趨勢日報（需 data/twstock 歷史庫）
+python scripts/backfill_twstock.py   # 歷史庫深度回補（本機、單程序、~20 分）
+python scripts/backtest_twstock.py   # 趨勢/買進模型回測
 python main.py financial      # 單份；--date / --output-dir 可用
 python main.py --stats        # 語料庫健康度（feed 活躍度/領域分布/未分類樣本）
 python main.py --reclassify   # 以現行關鍵字重分類語料
