@@ -55,16 +55,20 @@ jobs:
     # 2026-11-30：15 分鐘天花板被撞破（排程 run 超時取消、當日報告全失）
     # ——三份新報告加入後，pytest 對即時源的耗時變異極大（同一套 202 tests：
     # 11-29 23:20 UTC 63s vs 11-30 03:30 UTC 743s，台股盤中時段慢 12 倍），
-    # 測試＋六報告建置在最壞情況會超過 15 分。30 分仍是防 hang 的有效上限。
-    timeout-minutes: 30
+    # 測試＋六報告建置在最壞情況會超過 15 分。60 分＝絕對上限：hang 的第二道
+    # 防線是 concurrency cancel-in-progress（下一次排程/dispatch 會自動砍掉
+    # 卡住的 run，不會堵日更），且 public repo 標準 runner 分鐘數免費——
+    # 唯一代價是真正 hang 時失敗通知最多晚 60 分。時間變異的根源（新測試
+    # 打即時源 63s→743s）仍待各報告端加 timeout/marker 修正。
+    timeout-minutes: 60
     env:
       HAS_JOURNAL_KEY: ${{ secrets.JOURNAL_DEPLOY_KEY != '' }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.11'
           cache: 'pip'
@@ -141,7 +145,7 @@ jobs:
       - name: Checkout private journal (life/dreams only)
         if: env.HAS_JOURNAL_KEY == 'true' && github.event_name != 'pull_request'
         continue-on-error: true
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: Galen-Chu/Obsidian_Journal
           ssh-key: ${{ secrets.JOURNAL_DEPLOY_KEY }}
@@ -203,7 +207,7 @@ jobs:
 
       - name: Upload PDF artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: daily-reports-${{ github.run_id }}
           path: output/*.pdf
@@ -216,7 +220,7 @@ jobs:
       # PDF-only download habits stay unchanged.
       - name: Upload Obsidian notes artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: daily-notes-${{ github.run_id }}
           path: output/obsidian_vault/**
