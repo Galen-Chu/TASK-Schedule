@@ -1,11 +1,33 @@
 # TASK-Schedule 開發指南（Claude Session 接續用）
 
 雲端排程每日報告系統：六份 7 頁 A4 PDF（Financial / Global / Spiritual / Investigation 台股技術趨勢 / Incarnation 靈魂回溯〔私人〕 / Innovation 全球生態脈動），
-GitHub Actions 每日 06:18 台北（22:18 UTC，cron `18 22 * * *`）產出，共用 `core/` 核心
+GitHub Actions cron `18 19 * * *`（19:18 UTC＝名目 03:18 台北；實際落地
+受佇列延遲 2.5-7h，2026-12-01 前為 22:18 檔）＋**本機 watchdog**
+（Windows 排程每日 13:00 台北，`scripts/watchdog_dispatch.py`，當日無綠燈
+run 則 API dispatch 補跑）雙保險產出，共用 `core/` 核心
 （ReportLab 排版、RSS 檢索語料庫、Gemini 選用增強、統一設計 token）。
 詳細規格見 README.md 與各報告資料夾的 `*_Spec.md`。
 
-## 當前狀態（2026-11-29 更新）
+## 當前狀態（2026-12-01 更新）
+
+- 2026-11-30～12-01（CI 逾時事件＋排程強化，本 session）：
+  * **11-30 排程 run 撞 `timeout-minutes: 15` 被取消**（六報告時代的
+    pytest 打即時源：同一套 202 tests 63s→743s→1038s，台股盤中慢 12 倍+
+    ——測試＋建置撞破天花板）。修：timeout 15→**60**（hang 防線＝
+    concurrency cancel-in-progress＋public repo 免費；唯一代價＝失敗通知
+    最多晚 60 分）＋actions 全升 **v7**（checkout/setup-python/
+    upload-artifact，Node 24 原生，棄用警告歸零）。**時間變異根源未修**：
+    新報告 fetcher/測試應加 timeout 或 marker 隔離 live tests（留給各
+    報告 session）。診斷鑰匙＝check-runs annotations API。
+  * **12-01 排程逾 6.7h 未起跑**（歷史延遲趨勢：10 月 2.5-4h → 11 月底
+    4.8-6.7h）→ 組合方案上線：**cron 22:18→19:18 UTC**（計算：最快延遲
+    2h25m＋冬令美股收盤 21:00 UTC 地板→最早落地 21:43 安全；中位數 5h40m
+    →落地 ~08:58 台北盤前、避開測試慢窗）＋**watchdog**（13:00 台北檢查
+    當日 run，無 in_progress/success 則 dispatch——dispatch 不排隊；
+    `schtasks /TN "TASK-Schedule Watchdog"`，Interactive 模式＝需登入中）。
+    **Cron 決定中位數、watchdog 保證下限。** 日報資料完整性論證：落地在
+    22:00 UTC～13:00 台北之間資料集完全相同（前日美股收盤＋前台股交易
+    日），提前零損失。
 
 - 2026-11-29（**第六份報告：全球生態脈動與轉折報告 `innovation`**）：規格＝
   `Innovation_Intelligence/Innovation_Intelligence_Daily_Spec.md`（含決策紀錄、20 來源實測表）。

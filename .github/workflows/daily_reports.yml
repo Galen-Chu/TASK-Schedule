@@ -9,17 +9,22 @@ name: Daily Reports
 
 on:
   schedule:
-    # 22:18 UTC = 06:18 Asia/Taipei (next day). Slot history: born at 22:30
-    # (06:30) — delayed 13–21 min daily, dropped entirely 2026-08-26; moved to
-    # 23:30 (07:30) — first slot sat 7.5 h in the queue (landed
-    # 2026-08-28T07:00Z) in the backlog behind the Aug 24–27 Actions incidents.
-    # Both failures sat on the :30 minute, and 23:xx also leans against the
-    # 00:00-UTC cron flood (the platform's most congested minute). 22:18
-    # clears both zones with ~100 min of midnight buffer. The omen: 0+6+1+8 =
-    # 15 — I Ching hexagram 15, Modesty, the only hexagram with all six lines
-    # auspicious — reducing to numerology 6 (rhythm, devoted service). A daily
-    # job could ask for no better.
-    - cron: '18 22 * * *'
+    # 19:18 UTC = 03:18 Asia/Taipei (next day, nominal). Slot history: born at
+    # 22:30 (06:30) — delayed 13–21 min daily, dropped entirely 2026-08-26;
+    # moved to 23:30 (07:30) — 7.5 h queue; moved to 22:18 (06:18) — queue
+    # delays then GREW to 4.8–6.7 h (Oct runs landed 2.4–4 h late; late-Nov
+    # 4h46m–7h+, 12-01 never fired before 05:00 UTC watchdog), pushing actual
+    # landings to 10:00–12:18 Taipei — mid-session, after the US-close data
+    # floor no longer matters but past the pre-open reading window AND into
+    # the live-source test slow window (63s off-hours vs 743–1038s in TW
+    # market hours). 2026-12-01 → 19:18: earliest cron whose fastest observed
+    # delay (2h25m, 10-04) still lands after the winter US close (21:00 UTC)
+    # +settle ≈ 21:43 UTC; median delay 5h40m lands ~00:58 UTC = 08:58
+    # Taipei (pre-open). The cron sets the MEDIAN; the hard guarantee is the
+    # local watchdog task (13:00 Taipei dispatch-if-missing —
+    # scripts/watchdog_dispatch.py). The omen travels: 1+9+1+8 = 19, prime,
+    # and hexagram 19, Approach — the superior one arrives early.
+    - cron: '18 19 * * *'
   workflow_dispatch:        # manual run from the Actions tab
     inputs:
       date:
