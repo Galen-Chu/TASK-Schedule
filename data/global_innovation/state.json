@@ -158,12 +158,12 @@
     "高屏溪": "normal"
    },
    "values": {
-    "co2": 431.02,
+    "co2": 430.98,
     "enso_phase": "聖嬰（極強）",
-    "ice_n": 9.8,
-    "ice_s": 12.604,
+    "ice_n": 10.042,
+    "ice_s": 12.358,
     "oni": 2.51,
-    "temp": 2.209,
+    "temp": 2.158,
     "temp_above15": true,
     "temp_break": "2023-07-15"
    },
