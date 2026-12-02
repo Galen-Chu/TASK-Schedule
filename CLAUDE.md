@@ -2,9 +2,10 @@
 
 雲端排程每日報告系統：六份 7 頁 A4 PDF（Financial / Global / Spiritual / Investigation 台股技術趨勢 / Incarnation 靈魂回溯〔私人〕 / Innovation 全球生態脈動），
 GitHub Actions cron `18 19 * * *`（19:18 UTC＝名目 03:18 台北；實際落地
-受佇列延遲 2.5-7h，2026-12-01 前為 22:18 檔）＋**本機 watchdog**
-（Windows 排程每日 13:00 台北，`scripts/watchdog_dispatch.py`，當日無綠燈
-run 則 API dispatch 補跑）雙保險產出，共用 `core/` 核心
+受佇列延遲 2.5-7h+，**watchdog 才是保證機制**）＋**本機 watchdog 主力**
+（Windows 排程每日 **09:30 台北**，`scripts/watchdog_dispatch.py`＋
+StartWhenAvailable 補跑錯過的觸發，當日無 in_progress/綠燈 run 則 API
+dispatch 補跑——dispatch 不排隊）產出，共用 `core/` 核心
 （ReportLab 排版、RSS 檢索語料庫、Gemini 選用增強、統一設計 token）。
 詳細規格見 README.md 與各報告資料夾的 `*_Spec.md`。
 
