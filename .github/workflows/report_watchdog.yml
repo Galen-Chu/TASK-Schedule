@@ -1,0 +1,45 @@
+name: Report Watchdog
+
+# The repo-side safety net under the LOCAL watchdog (Windows task, 09:30
+# Taipei — dispatch bypasses the queue entirely). GitHub-scheduled runs share
+# the same congested queue as the report cron (2026-11/12: 5-7h+ delays,
+# 12-01/12-02 slots never fired before 02:15 UTC), so this layer cannot
+# guarantee morning delivery — it guarantees the DAY: machine off, cron
+# dropped, watchdog missed → a mid-day checkpoint still dispatches.
+# GITHUB_TOKEN may create workflow_dispatch events (documented exception to
+# the anti-recursion rule); needs `actions: write` only — no PAT, no secret.
+
+on:
+  schedule:
+    - cron: '48 1 * * *'    # 09:48 Taipei — right after the local 09:30 pass
+    - cron: '48 4 * * *'    # 12:48 Taipei — late-morning catch-all
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Dispatch regardless of coverage (chain test path)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  actions: write
+
+concurrency:
+  group: report-watchdog     # own group: never cancels / cancelled by builds
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      - name: Watchdog check
+        run: python scripts/watchdog_dispatch.py ${{ inputs.force && '--force' || '' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

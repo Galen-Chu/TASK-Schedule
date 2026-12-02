@@ -52,7 +52,11 @@ def _log(msg):
 
 
 def _token():
-    """Reuse the local git credential (same source as interactive sessions)."""
+    """CI runs pass the ephemeral GITHUB_TOKEN (permissions: actions:write);
+    local runs reuse the git credential (same source as sessions)."""
+    env = os.environ.get("GITHUB_TOKEN")
+    if env:
+        return env
     out = subprocess.run(
         ["git", "credential", "fill"],
         input="protocol=https\nhost=github.com\n",
@@ -60,7 +64,8 @@ def _token():
     for line in out.stdout.splitlines():
         if line.startswith("password="):
             return line.split("=", 1)[1]
-    raise RuntimeError("git credential fill returned no token")
+    raise RuntimeError("no GITHUB_TOKEN env and git credential fill "
+                       "returned no token")
 
 
 def _api(url, token, method="GET", body=None):
@@ -77,6 +82,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true",
                     help="report the decision without dispatching")
+    ap.add_argument("--force", action="store_true",
+                    help="dispatch even when the day looks covered (test path)")
     args = ap.parse_args()
 
     # Midnight Taipei (today_str is Taipei-aware) expressed in UTC
@@ -106,7 +113,7 @@ def main():
         if r["conclusion"] == "success":
             covered = f"green run {r['id']} ({r['event']})"
 
-    if covered:
+    if covered and not args.force:
         _log(f"{today_str()} covered by {covered} — no action")
         return 0
 

@@ -249,5 +249,16 @@ jobs:
             echo "no corpus changes"
           else
             git commit -m "chore(retrieval): accumulate corpus [skip ci]"
-            git push
+            # A push to main landing mid-run makes this push non-fast-forward
+            # (2026-12-02: a docs push raced this step and reddened the run
+            # although every report had already built and uploaded). Rebase
+            # onto the moved tip; on conflict or rejection degrade to a
+            # warning — the reports are already safe in artifacts, and the
+            # next run re-accumulates the corpus.
+            if git pull --rebase; then
+              git push || echo "::warning::corpus push rejected — next run re-accumulates"
+            else
+              git rebase --abort || true
+              echo "::warning::corpus rebase conflicted — skipping this round"
+            fi
           fi
