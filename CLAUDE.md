@@ -29,6 +29,19 @@ dispatch 補跑——dispatch 不排隊）產出，共用 `core/` 核心
     **Cron 決定中位數、watchdog 保證下限。** 日報資料完整性論證：落地在
     22:00 UTC～13:00 台北之間資料集完全相同（前日美股收盤＋前台股交易
     日），提前零損失。
+  * **12-02 三層 watchdog 定案＋corpus push race 修復**：19:18 檔首日逾
+    7h 未分派（設定端全驗證無誤＝平台 best-effort；19:18 UTC＝美西
+    11:18 屬上班高負載帶）→ watchdog 提早 **09:30 台北**（PowerShell
+    重灌＋StartWhenAvailable）為主力；新增 **repo watchdog**
+    （`.github/workflows/report_watchdog.yml`，09:48/12:48 台北——
+    **GITHUB_TOKEN 可觸發 workflow_dispatch**＝反遞迴規則文檔例外，
+    免 PAT；own concurrency group；鏈路已實測閉環）。三層：本機 09:30
+    （繞佇列保早晨）→ repo watchdog（保當天）→ session 人工（最後手段，
+    日常不再需要）。cron 19:18 維持觀察 3-5 天（提早會撞 16-18 UTC
+    文檔最壞時段；安靜時段＝晚報語意變更屬產品決策）。**race 修復**：
+    main push 撞上排程 run 最後一步的語料推送＝染紅整個 run（12-02
+    實例）→ accumulate 改 `git pull --rebase`＋失敗降級 `::warning::`
+    （報告已在 artifact、語料下輪重累積；新生產路徑已驗證 f5bcf65）。
 
 - 2026-11-29（**第六份報告：全球生態脈動與轉折報告 `innovation`**）：規格＝
   `Innovation_Intelligence/Innovation_Intelligence_Daily_Spec.md`（含決策紀錄、20 來源實測表）。
