@@ -102,7 +102,13 @@ jobs:
       - name: Verify font resolution
         run: python main.py --fonts
 
+      # Code-change gate (push/PR only). schedule/dispatch runs execute an
+      # already-push-tested commit, and the suite's live-source variance on
+      # datacenter IPs (same 202 tests: 63s off-peak / 743-1038s at TW market
+      # hours / 97s from a residential IP) would only delay report delivery.
+      # Production runs test AFTER the artifacts are safe (step below).
       - name: Run tests
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
         run: python -m pytest tests/ -q
 
       - name: Provision GCP service-account key (optional)
@@ -234,6 +240,15 @@ jobs:
 
       # The retrieval corpus (data/retrieval/*.jsonl) and the twstock price
       # history (data/twstock/*.json — MA240/MACD need ~1y of sessions that
+      # Production runs (schedule/dispatch): same suite, but AFTER the
+      # artifacts are uploaded — report delivery no longer waits on tests,
+      # and a live-source hiccup can't cost the day's reports. Failures
+      # still surface (red annotation) without blocking delivery.
+      - name: Run tests (post-delivery, non-blocking)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        run: python -m pytest tests/ -q
+
       # TWSE serves one day per call) must persist across the ephemeral
       # runner, so the scheduled run commits them back to the repo.
       # data/** is NOT in the push paths-filter, so this commit won't re-trigger.
