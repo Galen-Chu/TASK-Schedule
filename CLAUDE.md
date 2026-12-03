@@ -9,8 +9,32 @@ dispatch 補跑——dispatch 不排隊）產出，共用 `core/` 核心
 （ReportLab 排版、RSS 檢索語料庫、Gemini 選用增強、統一設計 token）。
 詳細規格見 README.md 與各報告資料夾的 `*_Spec.md`。
 
-## 當前狀態（2026-12-01 更新）
+## 當前狀態（2026-12-03 更新）
 
+- 2026-12-03（首日實戰＋交付路徑優化 2'46" 實測，本 session）：
+  * **cron 12-01 檔遲到 20h20m**（12-02 23:38 台北分派成功）→ 產出
+    **12-02 日期**報告（日期＝建置時台北曆；watchdog 日切換同源，
+    深夜 run 正確歸屬前一日、不誤判覆蓋——邊界案例實證）。
+  * **本機 watchdog 09:30 首跑未執行**＝`New-ScheduledTaskSettingsSet`
+    預設 `DisallowStartIfOnBatteries=True` 撞上筆電（被擋且不計
+    missed，全靜默）。已修：`-AllowStartIfOnBatteries
+    -DontStopIfGoingOnBatteries` 重註冊，**12-04 09:30 驗證**。
+    **教訓：註冊排程任務必查 SettingsSet 的 battery/idle/network
+    預設值。**
+  * **repo watchdog 首飛正確**（09:48 檔延遲 2h35m 於 12:23 執行→
+    判定當日已覆蓋→no-action→success）。
+  * **dispatch→交付優化（b94755d）**：pytest --durations 診斷**修正
+    盤中理論**——本機盤中全套僅 97s，CI 的 743-1038s 是 **datacenter
+    IP 被來源節流**（「盤中」只是節流強度相關變數；修測試救不了 CI
+    節流）。正解＝**測試移出生產 run 關鍵路徑**：push/PR 保持建置前
+    閘門；schedule/dispatch 的測試移到 artifact 上傳後＋
+    continue-on-error。**實測：dispatch→artifact 2 分 46 秒**（舊路徑
+    15-20+ 分）、全 run 含 post-delivery tests 4.0 分鐘綠燈（閘門步驟
+    正確 skipped、deferred tests 實跑且通過）。
+  * **下一步已決議**：12-04 驗證電池修復版 09:30 watchdog 後，本機
+    排程改 **07:00 台北**（＝主產出器；07:03-07:05 交付盤前晨報；
+    07:00＝23:00 UTC 冬夏令皆在美股收盤後 2h+，資料地板安全）。
+    cron 19:18 降為彩券、repo watchdog 保當天。
 - 2026-11-30～12-01（CI 逾時事件＋排程強化，本 session）：
   * **11-30 排程 run 撞 `timeout-minutes: 15` 被取消**（六報告時代的
     pytest 打即時源：同一套 202 tests 63s→743s→1038s，台股盤中慢 12 倍+
