@@ -4,11 +4,14 @@
 Human Design daily transit × natal chart, embodied and made concrete, with a
 7-day look back (incl. the private journal) and a 7-day look ahead.
 
-PRIVATE REPORT: every output goes to ``<output>/private/`` — the PDF and its
-markdown/JSON may contain journal text, and TASK-Schedule is a public repo
-whose CI artifacts are downloadable. The CI artifact globs only pick up
-``output/*.pdf`` and ``output/obsidian_vault/**``, so ``private/`` never
-leaves the runner except via the Drive upload below (Galen's own Drive).
+PRIVATE-PDF / PUBLISHABLE-DIGEST split (Galen 2026-12-11「私人但可公開」):
+the 7-page PDF may contain journal-derived retrospective text and stays in
+``<output>/private/`` — Drive upload only; the CI artifact globs never pick
+it up. The markdown note + JSON digest contain chart facts and the forward
+plan only (no journal text — pinned by tests/test_incarnation.py) and are
+written to the public ``output/obsidian_vault/`` under the Library filename
+contract, riding the daily-notes artifact into
+Obsidian_Library ``raw/reports/{date}/``.
 """
 import os
 import sys
@@ -67,7 +70,10 @@ class IncarnationReportScheduler(BaseReportScheduler):
 
     def render_obsidian(self, data):
         from Incarnation_Intelligence.obsidian_writer import write_obsidian_note
-        return write_obsidian_note(data, os.path.join(self.private_dir, "obsidian_vault"),
+        # 私人但可公開（2026-12-11）：MD/JSON 走公開 obsidian_vault →
+        # daily-notes artifact → Obsidian_Library raw/reports/（檔名即契約）。
+        # PDF 維持私人（render_pdf → output/private/ → Drive only）。
+        return write_obsidian_note(data, os.path.join(self.output_dir, "obsidian_vault"),
                                    self.date_str)
 
     def dispatch(self, pdf_path, data, note_path=None):

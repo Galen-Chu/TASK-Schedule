@@ -9,8 +9,19 @@ dispatch 補跑——dispatch 不排隊）產出，共用 `core/` 核心
 （ReportLab 排版、RSS 檢索語料庫、Gemini 選用增強、統一設計 token）。
 詳細規格見 README.md 與各報告資料夾的 `*_Spec.md`。
 
-## 當前狀態（2026-12-03 更新）
+## 當前狀態（2026-12-11 更新）
 
+- 2026-12-11（**Incarnation 開放入庫**，Galen 決策「私人但可公開」，本 session）：
+  * MD/JSON digest 改寫公開 `output/obsidian_vault/`（檔名即 Library 契約），
+    隨 daily-notes artifact 匯入 Obsidian_Library `raw/reports/{date}/`
+    （第九條串流 `Incarnation_Intelligence`）。**兩檔皆無日記文字**（MD＝星盤
+    事實＋未來 7 日；JSON＝星盤事實＋`journal_days` 計數，測試釘住）。
+  * **PDF 維持私人**：`output/private/` → Drive only（含回溯的日記衍生內容
+    只存在 PDF）。**歷史不回填**：舊 MD/JSON 隨 runner 銷毀、Drive 只有 PDF，
+    串流自 2026-12-11 後第一個 run 起累積。
+  * 同步改：scheduler／obsidian_writer docstring、Spec §4、README 表列、
+    workflow 註解、`test_incarnation.py`（改名
+    `test_pdf_stays_private_and_digest_has_no_journal_text`，補 MD 無日記斷言）。
 - 2026-12-03（首日實戰＋交付路徑優化 2'46" 實測，本 session）：
   * **cron 12-01 檔遲到 20h20m**（12-02 23:38 台北分派成功）→ 產出
     **12-02 日期**報告（日期＝建置時台北曆；watchdog 日切換同源，
@@ -82,9 +93,11 @@ dispatch 補跑——dispatch 不排隊）產出，共用 `core/` 核心
     （**已對照官方圖 26/26 一致**，交點必用真交點；平均交點錯兩爻）。
   * 文字＝規則＋`content.py` 自寫庫（英文原名＋中文括號；只引短名稱，釋義全自寫——版權）。
     語氣鐵則：邀請不指令、不做負面預測、每頁把決定交還內在權威（報告不能變新的外界權威）。
-  * **隱私地雷（public repo）**：輸出全進 `output/private/`（artifact glob 不收）、只上 Drive
-    `spiritual_incarnation`；日記只讀 life/dreams（work 含公司機密），CI sparse checkout＋
-    唯讀 deploy key（secret `JOURNAL_DEPLOY_KEY`）；日記文字不進日誌、data/、JSON。
+  * **隱私地雷（public repo；2026-12-11 起部分放行，見當日條目）**：PDF 輸出進
+    `output/private/`（artifact glob 不收）、只上 Drive
+    `spiritual_incarnation`；MD/JSON 為「私人但可公開」，走公開 obsidian_vault 入
+    Obsidian_Library（兩檔皆無日記文字）。日記只讀 life/dreams（work 含公司機密），CI sparse checkout＋
+    唯讀 deploy key（secret `JOURNAL_DEPLOY_KEY`）；日記文字不進日誌、data/、JSON/MD。
     新增任何輸出前先確認不會落到公開 artifact／commit。
   * 版面：兩年掃描最壞＝單日 8 條暫時接通（2026-12-21）→ P3 卡片上限 4；行星符號缺字改中文名。
 - 2026-11-29（**第四份報告：台股技術趨勢日報 `twstock`**，Galen 立項）：
@@ -353,7 +366,7 @@ Drive 路徑確認。Galen 決議「先收尾歸檔，後續再觀察驗收」�
 |---|---|
 | 全部 | 排程 run（event=schedule）每日成功、六份 PDF 皆 7 頁；Drive 各子資料夾每日一份（push 觸發會多傳，屬已知行為） |
 | twstock | `data/twstock/` 每個交易日由 schedule run commit 增量（sectors +1、TAIEX 當月更新）；12-29 前後龍頭名單 30 日重算；P7 回測數字隨資料延伸 |
-| incarnation | 只在 Drive `spiritual_incarnation`，**公開 artifact 不得出現**（下載 daily-reports／daily-notes 檢查檔名）；Galen 寫 life/dreams 後回溯頁出現內容、日誌只記天數 |
+| incarnation | PDF 只在 Drive `spiritual_incarnation`、daily-reports artifact **不得出現**；MD/JSON **應出現**在 daily-notes artifact 且經 Obsidian_Library 入庫（2026-12-11 起「私人但可公開」，兩檔無日記文字）；Galen 寫 life/dreams 後回溯頁出現內容、日誌只記天數 |
 | innovation | 每日 log「來源成功 20/20」（SST 應 via NCEI）；12-01 起 P1「比昨天多了什麼」有內容（`data/global_innovation/state.json` 由 schedule run commit）；GDACS 只剩近 7 日事件；下雨時河川狀態是否合理轉「偏高」 |
 
 可能的後續（皆待 Galen 決定）：陸地氣溫月熱力圖（GISTEMP，已原型）、NASA FIRMS 火點（需註冊）、

@@ -206,8 +206,11 @@ jobs:
               print(f"{pages} pages  {os.path.getsize(p):>8} bytes  {os.path.basename(p)}")
               assert pages == expect, f"{p} expected {expect} pages, got {pages}"
           print(f"\nOK: {len(pdfs)} PDF(s), page counts verified.")
-          # Private reports (output/private/ -> Drive only, never an
+          # Private PDFs (output/private/ -> Drive only, never an
           # artifact): verify page counts, print nothing but the count.
+          # (The Incarnation MD/JSON digests are「私人但可公開」since
+          # 2026-12-11 — they DO ride the daily-notes artifact into
+          # Obsidian_Library; no journal text in either file.)
           priv = sorted(glob.glob("output/private/*.pdf"))
           assert priv, "no private PDF produced!"
           for p in priv:

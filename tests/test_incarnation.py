@@ -130,7 +130,7 @@ def test_journal_reads_life_and_dreams_only(tmp_path):
     assert "CONFIDENTIAL" not in repr(out)                   # work entries never read
 
 
-def test_outputs_are_private_and_digest_has_no_journal_text(tmp_path, monkeypatch):
+def test_pdf_stays_private_and_digest_has_no_journal_text(tmp_path, monkeypatch):
     from core import fonts
     try:
         fonts.ensure_fonts()
@@ -144,11 +144,17 @@ def test_outputs_are_private_and_digest_has_no_journal_text(tmp_path, monkeypatc
     out = tmp_path / "out"
     pdf = IncarnationReportScheduler(output_dir=str(out), date_str="2026-11-29").run()
     assert os.path.dirname(pdf) == str(out / "private")
-    assert not list(out.glob("*.pdf")) and not (out / "obsidian_vault").exists()
-    digest = next((out / "private" / "obsidian_vault").glob("*.json"))
+    assert not list(out.glob("*.pdf"))
+    # 私人但可公開（2026-12-11）：MD/JSON 走公開 obsidian_vault（Library 契約檔名）
+    notes = sorted(p.name for p in (out / "obsidian_vault").glob("*"))
+    assert notes == ["2026-11-29_Incarnation_Intelligence_靈魂回溯與生成計劃.json",
+                     "2026-11-29_Incarnation_Intelligence_靈魂回溯與生成計劃.md"]
+    digest = next((out / "obsidian_vault").glob("*.json"))
     text = digest.read_text(encoding="utf-8")
     assert json.loads(text)["journal_days"] == 2
     assert "一杯好咖啡" not in text and "黃昏" not in text
+    md_text = (out / "obsidian_vault" / "2026-11-29_Incarnation_Intelligence_靈魂回溯與生成計劃.md").read_text(encoding="utf-8")
+    assert "一杯好咖啡" not in md_text and "黃昏" not in md_text
 
 
 # ---- layout -----------------------------------------------------------------------------

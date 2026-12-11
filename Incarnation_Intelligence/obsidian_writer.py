@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Incarnation Intelligence — markdown note + JSON digest (PRIVATE outputs).
+"""Incarnation Intelligence — markdown note + JSON digest.
 
-Written under ``output/private/obsidian_vault`` (never the public CI
-artifact). The JSON digest carries chart facts only — no journal text — so
-it could be made public later without leaking the diary; the markdown is
-the private reading copy.
+Written under the public ``output/obsidian_vault/`` —「私人但可公開」
+(Galen 2026-12-11): they ride the daily-notes artifact into
+Obsidian_Library ``raw/reports/{date}/``. Neither file contains journal
+text: the JSON digest carries chart facts + ``journal_days`` counts only
+(pinned by tests/test_incarnation.py); the markdown renders natal/transit
+facts and the forward 7-day plan (the journal retrospective lives only in
+the private PDF → Drive).
 """
 import os
 import sys

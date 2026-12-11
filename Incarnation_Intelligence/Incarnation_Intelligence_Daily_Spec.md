@@ -58,10 +58,13 @@
   `daily/dreams/dream_YYYY-MM-DD.md`**。CI 以 sparse checkout 只下載這兩個資料夾，work 檔案不會出現在 runner。
 - 存取：Obsidian_Journal 的**唯讀 deploy key**「TASK-Schedule CI (read-only, life/dreams)」，私鑰存為
   TASK-Schedule secret `JOURNAL_DEPLOY_KEY`。撤銷＝刪除該 deploy key。pull_request 事件不 checkout。
-- 輸出全部寫入 `output/private/`（PDF＋MD/JSON）；CI artifact 只收 `output/*.pdf` 與
-  `output/obsidian_vault/**`，所以私人報告**只會出現在 Drive**。CI 頁數檢查只印頁數。
-- 日記文字不寫日誌（只記天數）、不寫 `data/`；JSON digest 只含星盤事實與 `journal_days` 計數。
-- 代價：此報告不會隨 daily-notes artifact 匯入 Obsidian_Library。
+- 輸出分流（2026-12-11 Galen 決策「**私人但可公開**」）：7 頁 PDF（含回溯）寫 `output/private/`，
+  只上 Drive、artifact 收不到；MD/JSON（星盤事實＋未來 7 日，**無日記文字**）寫公開
+  `output/obsidian_vault/`（檔名即 Library 契約），隨 daily-notes artifact 匯入
+  Obsidian_Library `raw/reports/{date}/`（第九條串流）。歷史不回填（舊 MD/JSON 隨
+  runner 銷毀、Drive 只有 PDF），串流自 2026-12-11 後第一個 run 起累積。CI 頁數檢查只印頁數。
+- 日記文字不寫日誌（只記天數）、不寫 `data/`；JSON digest 只含星盤事實與 `journal_days` 計數
+  （`test_incarnation.py` 釘住）。
 
 ## 5. 後續候選
 

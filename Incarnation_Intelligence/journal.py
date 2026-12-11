@@ -7,8 +7,10 @@ private and its work entries hold company-confidential content:
   are read — ``daily/work`` is never opened (CI sparse-checks-out only the
   two folders, so work files are not even on the runner);
 * entry text is never logged (counts only) and never written under
-  ``data/`` (committed back) — it reaches only the PRIVATE outputs
-  (``output/private/``: Drive upload, not a CI artifact).
+  ``data/`` (committed back) — it reaches only the private PDF
+  (``output/private/`` → Drive upload, never a CI artifact). The
+  publishable MD/JSON digests (「私人但可公開」, 2026-12-11) carry chart
+  facts and ``journal_days`` counts only — no journal text.
 
 Location: env ``JOURNAL_DIR`` (CI: ``_journal``), else the sibling local
 clone ``../Obsidian_Journal``. Missing → empty result, never an error.

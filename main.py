@@ -6,7 +6,7 @@ Run one or all daily reports:
     python main.py                       # all reports, today
     python main.py financial             # just Financial
     python main.py twstock               # just 台股技術趨勢日報
-    python main.py incarnation           # just 靈魂回溯與生成計劃 (→ output/private/)
+    python main.py incarnation           # just 靈魂回溯與生成計劃 (PDF→output/private/；MD/JSON→output/obsidian_vault/)
     python main.py innovation            # just 全球生態脈動與轉折報告
     python main.py spiritual global      # a subset
     python main.py all --date 2026-08-11 --output-dir ./out
