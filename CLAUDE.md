@@ -2,10 +2,9 @@
 
 雲端排程每日報告系統：六份 7 頁 A4 PDF（Financial / Global / Spiritual / Investigation 台股技術趨勢 / Incarnation 靈魂回溯〔私人〕 / Innovation 全球生態脈動），
 GitHub Actions cron `18 19 * * *`（19:18 UTC＝名目 03:18 台北；實際落地
-受佇列延遲 2.5-7h+）＋**本機 watchdog**（設計為主力：Windows 排程每日
-09:30 台北跑 `scripts/watchdog_dispatch.py`＋StartWhenAvailable，當日無
-in_progress/綠燈 run 則 API dispatch 補跑——dispatch 不排隊；**2026-12-12 查證
-未在運作，見「當前狀態」**）產出，共用 `core/` 核心
+受佇列延遲 2.5-7h+）＋**本機 watchdog 主力**（Windows 排程 `TASK-Schedule Watchdog`
+每日 **07:00 台北**跑 `scripts/watchdog_dispatch.py`＋StartWhenAvailable，當日無
+in_progress/綠燈 run 則 API dispatch 補跑——dispatch 不排隊）產出，共用 `core/` 核心
 （ReportLab 排版、RSS 檢索語料庫、Gemini 選用增強、統一設計 token）。
 詳細規格見 README.md 與各報告資料夾的 `*_Spec.md`。
 
@@ -13,15 +12,15 @@ in_progress/綠燈 run 則 API dispatch 補跑——dispatch 不排隊；**2026-
 
 > 完整時間軸（2026-09-04 ~ 2026-12-11）在 `docs/HISTORY.md`；**新條目 append 到該檔**，本節只留現況。
 
-- **交付三層（設計）**：本機 watchdog 09:30 台北（主力，繞佇列）→ repo watchdog
-  `.github/workflows/report_watchdog.yml` 09:48/12:48（保當天；GITHUB_TOKEN
-  可觸發 workflow_dispatch）→ session 人工（最後手段）。cron 19:18 UTC 只是彩券。
+- **交付三層**：本機 watchdog **07:00 台北**（主產出器，繞佇列；07:00＝23:00 UTC 已在美股收盤後
+  2h+）→ repo watchdog `.github/workflows/report_watchdog.yml` 09:48/12:48（保當天；GITHUB_TOKEN
+  可觸發 workflow_dispatch；實際落地常延到傍晚）→ session 人工（最後手段）。cron 19:18 UTC 只是彩券。
   生產 run 的測試已移到 artifact 上傳之後（continue-on-error），dispatch→artifact 約 2'46"。
-- **⚠ 2026-12-12 查證：本機層未運作**——這台電腦 `schtasks` 查無 watchdog 任務
-  （`ObsidianJournalSync` 亦無），Actions 最後一次 workflow_dispatch 為 12-03；12-04～12-11
-  每天皆由 cron 產出成功，但落地 08:57～17:44 台北。repo watchdog 本身也受佇列
-  延遲（12-04～12-11 實際落地多在 17:00 台北之後）只能保當天。12-03 決議的「改 07:00 主產出器」**未執行**。
-  修復＝在常駐電腦重新註冊任務（含電池設定，見全域規則）——待 Galen 決定由哪台電腦承擔。
+- **本機 watchdog 綁電腦**（2026-12-12 重註冊於本機）：任務只存在註冊它的那台 Windows——
+  **換主機開發時要在新主機重註冊**（`pythonw.exe scripts\watchdog_dispatch.py`，工作目錄＝repo 根，
+  Daily 07:00、`-StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries`、
+  Interactive 登入身分——token 取自 `git credential fill`）。健康檢查：`output/watchdog.log`
+  每日一行；Actions 出現 `workflow_dispatch` 事件即為本機層補跑。
 - **2026-12-11 Incarnation「私人但可公開」**：PDF 留 `output/private/` → Drive only；
   MD/JSON 走公開 `output/obsidian_vault/` 入 Obsidian_Library（第九串流），兩檔無日記文字（測試釘住）。
 - **2026-11-30 更名**：`TWStock_Intelligence`→`Investigation_Intelligence`、

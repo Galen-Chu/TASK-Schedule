@@ -1,7 +1,7 @@
 name: Report Watchdog
 
-# The repo-side safety net under the LOCAL watchdog (Windows task, 09:30
-# Taipei — dispatch bypasses the queue entirely). GitHub-scheduled runs share
+# The repo-side safety net under the LOCAL watchdog (Windows task, 07:00
+# Taipei since 2026-12-12 — dispatch bypasses the queue entirely). GitHub-scheduled runs share
 # the same congested queue as the report cron (2026-11/12: 5-7h+ delays,
 # 12-01/12-02 slots never fired before 02:15 UTC), so this layer cannot
 # guarantee morning delivery — it guarantees the DAY: machine off, cron

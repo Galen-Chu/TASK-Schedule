@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Daily watchdog: dispatch the report workflow if today's run hasn't landed.
 
-Registered as a Windows scheduled task (13:00 Asia/Taipei daily) — the belt
-to the cron's suspenders. GitHub scheduled runs are best-effort and queue
+Registered as a Windows scheduled task "TASK-Schedule Watchdog" (07:00
+Asia/Taipei daily, StartWhenAvailable, battery-safe settings; per machine —
+re-register on every new dev host, see CLAUDE.md) — the belt to the cron's
+suspenders. GitHub scheduled runs are best-effort and queue
 delays grew to 4.8-6.7h through Nov 2026 (12-01 never fired before 13:00
 Taipei); this check guarantees the day's reports exist: when no run in
 today's Taipei calendar day is in progress or already green, fire a

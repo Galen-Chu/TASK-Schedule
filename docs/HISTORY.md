@@ -269,3 +269,18 @@
 - 未來候選項盤點在 **README.md「未來評估開發項目」**（A 設定即用／B 中期／
   C 長期／D 維運觀察）——接續開發先讀那一節。下一步最自然：五維度論述
   與三段式導引改由 LLM 依「流日×本命」生成（現為通用編輯樣板）。
+
+---
+
+## 2026-12-12 起新條目（新的在下）
+
+- 2026-12-12（**本機 watchdog 重註冊於現行開發主機**）：
+  * 查證：現行主機 `schtasks` 查無 `TASK-Schedule Watchdog`（Galen：先前在另一台主機開發，
+    任務留在舊主機）；Actions 最後一次 workflow_dispatch 為 12-03。12-04～12-11 每日仍由 cron
+    產出成功，但落地 08:57～17:44 台北；repo watchdog 本身也延到傍晚才落地，只保當天。
+  * 修復：本機重註冊，時間採 12-03 已決議但未執行的 **07:00 台北**（主產出器）——
+    `pythonw.exe scripts\watchdog_dispatch.py`、Daily 07:00、StartWhenAvailable、
+    AllowStartIfOnBatteries＋DontStopIfGoingOnBatteries、Interactive 身分（token 取自
+    `git credential fill`）。dry-run 與排程器實跑皆 exit 0（當日已由 schedule run 覆蓋 → no action）。
+  * 教訓：**本機排程任務綁主機，換主機開發要重註冊**——已寫進 CLAUDE.md 當前狀態。
+  * 同批：CLAUDE.md 時間軸移入本檔（蒸餾）、`main.py all` 註解更正為六份。
