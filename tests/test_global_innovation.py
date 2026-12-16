@@ -71,6 +71,23 @@ def test_sst_grid_falls_through_mirrors(monkeypatch):
     assert "ncei" in seen[0] and "upwell" in seen[1] and len(seen) == 2
 
 
+def test_sst_grid_second_round_after_reload_window(monkeypatch):
+    """2026-12-16: every mirror 404'd at once (ERDDAP reload) — round 2 recovers."""
+    calls = []
+
+    def fake_get(url, timeout=60, retries=1):
+        calls.append(url)
+        if len(calls) > len(E.SST_MIRRORS) and "coastwatch" in url:
+            return ("time,zlev,latitude,longitude,anom\nUTC,m,n,e,C\n"
+                    "2026-12-14T12:00:00Z,0.0,0.125,-150.0,1.5\n")
+        return None
+    monkeypatch.setattr(E, "_get", fake_get)
+    assert E.fetch_sst_grid(pause=0) == ("2026-12-14", [(-150.0, 0.125, 1.5)])
+    assert len(calls) == len(E.SST_MIRRORS) + 3            # full round 1, then ncei/upwell/coastwatch
+    monkeypatch.setattr(E, "_get", lambda *a, **k: None)
+    assert E.fetch_sst_grid(pause=0) is None
+
+
 def test_parse_owid_keeps_requested_entities():
     text = "entity,code,year,share\nWorld,OWID_WRL,2024,32.1\nTaiwan,TWN,2024,11.0\nMars,,2024,1\n"
     assert E.parse_owid(text) == {"World": [(2024, 32.1)], "Taiwan": [(2024, 11.0)]}

@@ -182,23 +182,36 @@ def parse_sstoi(text):
 # ~1–2-day lag — what made the heatmap (option C) cheap. Mirrors in order:
 # CoastWatch answers GitHub-runner IPs with HTTP 403 (2026-11-30 first CI run),
 # so the NCEI origin goes first; lon 0–360 is normalised by the parser.
+#
+# 2026-12-16 all three answered 404 "Currently unknown datasetID" in the same
+# run and NCEI had done so for a week of mornings — yet the same IDs served
+# again hours later: ERDDAP UNLOADS a dataset while reloading it. Hence a
+# second round after a pause, and NCEI's FINAL (non-prelim) product as the
+# last resort (~2-week lag; the map title prints the data date).
 _SST_Q = "anom%5B(last)%5D%5B(0.0)%5D%5B(-89.875):10:(89.875)%5D"
+_SST_360 = "%5B(0.125):10:(359.875)%5D"
+_SST_180 = "%5B(-179.875):10:(179.875)%5D"
 SST_MIRRORS = [
     "https://www.ncei.noaa.gov/erddap/griddap/ncdc_oisst_v2_avhrr_prelim_by_time_zlev_lat_lon.csv?"
-    + _SST_Q + "%5B(0.125):10:(359.875)%5D",
-    "https://upwell.pfeg.noaa.gov/erddap/griddap/ncdcOisst21NrtAgg_LonPM180.csv?"
-    + _SST_Q + "%5B(-179.875):10:(179.875)%5D",
-    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21NrtAgg_LonPM180.csv?"
-    + _SST_Q + "%5B(-179.875):10:(179.875)%5D",
+    + _SST_Q + _SST_360,
+    "https://upwell.pfeg.noaa.gov/erddap/griddap/ncdcOisst21NrtAgg_LonPM180.csv?" + _SST_Q + _SST_180,
+    "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21NrtAgg_LonPM180.csv?" + _SST_Q + _SST_180,
+    "https://www.ncei.noaa.gov/erddap/griddap/ncdc_oisst_v2_avhrr_by_time_zlev_lat_lon.csv?"
+    + _SST_Q + _SST_360,
 ]
 
 
-def fetch_sst_grid():
-    for url in SST_MIRRORS:
-        parsed = parse_erddap_grid(_get(url, timeout=90, retries=0))
-        if parsed:
-            log.info("SST grid via %s", url.split("/erddap")[0])
-            return parsed
+def fetch_sst_grid(rounds=2, pause=45):
+    import time
+    for rnd in range(rounds):
+        if rnd:
+            log.info("SST grid: all mirrors failed, retrying in %ds (ERDDAP reload window)", pause)
+            time.sleep(pause)
+        for url in SST_MIRRORS:
+            parsed = parse_erddap_grid(_get(url, timeout=90, retries=0))
+            if parsed:
+                log.info("SST grid via %s (%s)", url.split("/erddap")[0], parsed[0])
+                return parsed
     return None
 
 
