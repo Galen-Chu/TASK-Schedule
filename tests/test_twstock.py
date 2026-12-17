@@ -8,7 +8,7 @@ import pytest
 
 from core.data import twse_history as H
 from Investigation_Intelligence import indicators as I
-from Investigation_Intelligence.analysis import build_analysis, sample_stores
+from Investigation_Intelligence.analysis import build_analysis, sample_chips, sample_stores
 
 
 # ---- indicators -----------------------------------------------------------------
@@ -130,7 +130,52 @@ def test_fetch_failure_is_never_recorded_as_holiday(monkeypatch, tmp_path):
 def _sample():
     taiex, sectors, leader_ohlc = sample_stores("2026-08-12")
     leaders = {s: {"code": c, "name": n, "cap": 1234} for s, (c, n) in H.FALLBACK_LEADERS.items()}
-    return build_analysis(taiex, sectors, leaders, leader_ohlc, "2026-08-12")
+    return build_analysis(taiex, sectors, leaders, leader_ohlc, "2026-08-12", sample_chips(taiex))
+
+
+# ---- 籌碼（2026-12-17）-----------------------------------------------------------------
+_BFI = {"stat": "OK", "data": [
+    ["自營商(自行買賣)", "1", "1", "719,245,445"], ["自營商(避險)", "1", "1", "-186,090,869"],
+    ["投信", "1", "1", "-19,870,215,438"], ["外資及陸資(不含外資自營商)", "1", "1", "-8,976,774,451"],
+    ["外資自營商", "0", "0", "0"], ["合計", "1", "1", "-28,313,835,313"]]}
+_MARGN = {"stat": "OK", "tables": [{"title": "信用交易統計", "data": [
+    ["融資(交易單位)", "237,357", "234,135", "9,618", "8,468,585", "8,462,189"],
+    ["融券(交易單位)", "27,628", "17,467", "1,587", "215,368", "203,620"],
+    ["融資金額(仟元)", "1", "1", "1", "1", "418,046,497"]]}]}
+
+
+def test_chips_parsers_match_twse_shapes():
+    assert H.parse_bfi82u(_BFI) == {"dealer": 5.33, "trust": -198.7, "foreign": -89.77, "total": -283.14}
+    assert H.parse_margin_summary(_MARGN) == {"margin_lots": 8462189, "short_lots": 203620,
+                                             "margin_amt": 4180.46}
+    assert H.parse_bfi82u({"stat": "很抱歉"}) is None and H.parse_margin_summary({}) is None
+
+
+def test_chips_failure_stops_and_late_margin_is_filled(monkeypatch, tmp_path):
+    monkeypatch.setattr(H, "STORE_DIR", str(tmp_path))
+    monkeypatch.setattr(H.time, "sleep", lambda s: None)
+    monkeypatch.setattr(H, "_get_json_retry", lambda url, **k: None)
+    store, n = H.update_chips(["2026-12-15", "2026-12-16"])
+    assert n == 0 and store["days"] == {}                       # transport failure → nothing faked
+
+    def first_run(url, **k):                                  # margin table not yet published
+        return _BFI if "BFI82U" in url else {"stat": "很抱歉，沒有符合條件的資料"}
+    monkeypatch.setattr(H, "_get_json_retry", first_run)
+    store, n = H.update_chips(["2026-12-16"])
+    assert n == 1 and "margin_lots" not in store["days"]["2026-12-16"]
+    monkeypatch.setattr(H, "_get_json_retry", lambda url, **k: _BFI if "BFI82U" in url else _MARGN)
+    store, n = H.update_chips(["2026-12-16"])
+    assert n == 0 and store["days"]["2026-12-16"]["margin_lots"] == 8462189
+
+
+def test_history_breadth_levels_rotation_present():
+    d = _sample()
+    assert len(d["market"]["history"]) == 60 and len(d["breadth_history"]) == 60
+    assert all(sum(b[k] for k in ("bull", "range", "bear")) <= 32 for b in d["breadth_history"])
+    lv = d["market"]["levels"]
+    assert lv["rows"] and (lv["support"] or lv["resistance"])
+    assert len(d["rotation_dates"]) == 20 and all(len(x["rotation"]) == 20 for x in d["sectors"])
+    assert d["chips"]["foreign_20"] is not None
 
 
 def test_build_analysis_covers_all_sectors():

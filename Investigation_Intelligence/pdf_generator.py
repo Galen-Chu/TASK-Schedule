@@ -249,6 +249,128 @@ def _hbar_panel(labels, values, ref=None, ref_label="", unit="%", row_h=11.5,
     return d
 
 
+def _track_panel(history, breadth, width=None, height=118):
+    """近 60 日：大盤判定色帶（上）＋多頭／空頭類股家數（下），共用同一條時間軸."""
+    W = width or T.PRINTABLE_WIDTH
+    n = max(len(history), len(breadth))
+    if n < 2:
+        return Drawing(W, 10)
+    d = Drawing(W, height)
+    left, right, bottom = 46, 40, 14
+    pw = W - left - right
+    strip_y, strip_h = height - 30, 12
+    bw = pw / n
+
+    def X(i):
+        return left + (i + 0.5) * bw
+    d.add(String(left, height - 10, "大盤判定色帶（每日）", fontName=FONT_CJK, fontSize=7.6, fillColor=T.NAVY))
+    off = n - len(history)
+    for i, h in enumerate(history):
+        col = _LIGHT[_TREND_LIGHT[h["key"]]] if h["key"] else T.TEXT_MUTED
+        d.add(Rect(left + (i + off) * bw, strip_y, bw + 0.2, strip_h, fillColor=col, strokeColor=None))
+    ph = strip_y - 18 - bottom
+    top_v = 32
+
+    def Y(v):
+        return bottom + v / top_v * ph
+    for tv in (0, 8, 16, 24, 32):
+        d.add(Line(left, Y(tv), left + pw, Y(tv), strokeColor=T.BORDER, strokeWidth=0.4))
+        d.add(String(left - 3, Y(tv) - 2.5, str(tv), fontName=FONT_CJK, fontSize=6.3,
+                     fillColor=T.TEXT_MUTED, textAnchor="end"))
+    off = n - len(breadth)
+    for key, col, lab in (("bull", _LIGHT["buy"], "多頭類股數"), ("bear", _LIGHT["sell"], "空頭類股數")):
+        pts = [c for i, b in enumerate(breadth) for c in (X(i + off), Y(b[key]))]
+        if len(pts) >= 4:
+            d.add(PolyLine(pts, strokeColor=col, strokeWidth=1.5))
+            d.add(String(left + pw + 3, pts[-1] - 2.5, f"{lab} {breadth[-1][key]}", fontName=FONT_CJK,
+                         fontSize=6.5, fillColor=T.TEXT_BODY))
+    d.add(String(left, strip_y - 12, "32 類股中多頭／空頭家數（廣度通常比大盤先轉向）", fontName=FONT_CJK,
+                 fontSize=7.2, fillColor=T.NAVY))
+    dates = [h["date"] for h in history] or [b["date"] for b in breadth]
+    for i in (0, n // 2, n - 1):
+        if i < len(dates) and dates[i]:
+            d.add(String(X(i + (n - len(dates))), 2, dates[i][5:], fontName=FONT_CJK, fontSize=6.3,
+                         fillColor=T.TEXT_MUTED, textAnchor="middle"))
+    return d
+
+
+def _trend_strips(secs, dates, width=None, row_h=9, title=""):
+    """各類股近 60 日趨勢色帶（列＝類股，與上表同序；色＝多頭／盤整／空頭）."""
+    W = width or T.PRINTABLE_WIDTH
+    rows = [x for x in secs if x.get("trend_hist")]
+    if not rows:
+        return Drawing(W, 4)
+    n = max(len(x["trend_hist"]) for x in rows)
+    top, bottom, left, right = 16, 12, 78, 46
+    H = top + bottom + len(rows) * row_h
+    d = Drawing(W, H)
+    cw = (W - left - right) / n
+    d.add(String(left, H - 10, title, fontName=FONT_CJK, fontSize=7.6, fillColor=T.NAVY))
+    d.add(String(W - 2, H - 10, "● 綠＝多頭・黃＝盤整・紅＝空頭", fontName=FONT_CJK, fontSize=6.5,
+                 fillColor=T.TEXT_MUTED, textAnchor="end"))
+    for r, x in enumerate(rows):
+        y = H - top - (r + 1) * row_h
+        d.add(String(left - 4, y + row_h * 0.25, x["name"], fontName=FONT_CJK, fontSize=6.8,
+                     fillColor=T.TEXT_BODY, textAnchor="end"))
+        hist = x["trend_hist"]
+        off = n - len(hist)
+        for c_, k in enumerate(hist):
+            col = _LIGHT[_TREND_LIGHT[k]] if k else T.BORDER
+            d.add(Rect(left + (c_ + off) * cw, y + 0.5, cw + 0.15, row_h - 1, fillColor=col, strokeColor=None))
+        if hist and hist[-1]:
+            d.add(String(left + n * cw + 3, y + row_h * 0.25, I.TREND_LABELS[hist[-1]], fontName=FONT_CJK,
+                         fontSize=6.5, fillColor=T.TEXT_SUB))
+    ds = dates[-n:] if dates else []
+    for c_ in (0, n // 2, n - 1):
+        if c_ < len(ds):
+            d.add(String(left + (c_ + 0.5) * cw, 2, ds[c_][5:], fontName=FONT_CJK, fontSize=6.3,
+                         fillColor=T.TEXT_MUTED, textAnchor="middle"))
+    return d
+
+
+def _rotation_heat(secs, dates, width=None, row_h=9, title=""):
+    """類股輪動熱力格：列＝類股（依最新相對強弱排序），欄＝近 20 個交易日；
+    格值＝自 20 日前起算的累積報酬 − 加權指數同期報酬（百分點）。"""
+    W = width or T.PRINTABLE_WIDTH
+    rows = [x for x in secs if x.get("rotation")]
+    if not rows:
+        return _P("輪動熱力格待補（類股歷史不足 20 日）。", _styles()["note"])
+    rows.sort(key=lambda x: -(x["rotation"][-1] or -99))
+    ncol = max(len(x["rotation"]) for x in rows)
+    top, bottom, left, right = 16, 12, 78, 46
+    H = top + bottom + len(rows) * row_h
+    d = Drawing(W, H)
+    cw = (W - left - right) / ncol
+    vals = [abs(v) for x in rows for v in x["rotation"] if v is not None]
+    lim = max(3.0, min(12.0, sorted(vals)[int(len(vals) * 0.95)] if vals else 3.0))
+    pos, neg, mid = T.TEAL.rgb(), T.CORAL.rgb(), (0.90, 0.90, 0.89)
+
+    def col(v):
+        k = max(-1.0, min(1.0, v / lim))
+        tgt = pos if k >= 0 else neg
+        return colors.Color(*[m + (t - m) * abs(k) for m, t in zip(mid, tgt)])
+    d.add(String(left, H - 10, title, fontName=FONT_CJK, fontSize=7.6, fillColor=T.NAVY))
+    for r, x in enumerate(rows):
+        y = H - top - (r + 1) * row_h
+        d.add(String(left - 4, y + row_h * 0.25, x["name"], fontName=FONT_CJK, fontSize=6.8,
+                     fillColor=T.TEXT_BODY, textAnchor="end"))
+        for c_, v in enumerate(x["rotation"]):
+            if v is None:
+                continue
+            d.add(Rect(left + c_ * cw, y + 0.5, cw - 0.6, row_h - 1, fillColor=col(v), strokeColor=None))
+        last = x["rotation"][-1]
+        if last is not None:
+            d.add(String(left + ncol * cw + 3, y + row_h * 0.25, f"{last:+.1f}pp", fontName=FONT_CJK,
+                         fontSize=6.5, fillColor=T.TEXT_SUB))
+    for c_ in (0, ncol // 2, ncol - 1):
+        if c_ < len(dates):
+            d.add(String(left + (c_ + 0.5) * cw, 2, dates[c_][5:], fontName=FONT_CJK, fontSize=6.3,
+                         fillColor=T.TEXT_MUTED, textAnchor="middle"))
+    d.add(String(W - 2, H - 10, f"青＝強於大盤・橙＝弱於大盤（色階 ±{lim:.0f}pp）", fontName=FONT_CJK,
+                 fontSize=6.5, fillColor=T.TEXT_MUTED, textAnchor="end"))
+    return d
+
+
 # ---- page builders ------------------------------------------------------------------
 def _header(story, title, sub, date_str, s, eyebrow=None, sample=False):
     if sample:
@@ -409,7 +531,15 @@ def _page_overview(story, data, date_str, s):
     story.append(t)
     story.append(Spacer(1, 4))
     story.append(_P("排序依趨勢分數，再依相對大盤 20 日強弱。燈號：● 綠＝偏多/可布局、● 黃＝觀望、"
-                    "● 紅＝偏空；▲▼ 僅表漲跌方向。各類股明細見 P3–P5，強弱排行見 P6。", s["note"]))
+                    "● 紅＝偏空；▲▼ 僅表漲跌方向。各類股明細與輪動熱力格見 P3–P5，籌碼見 P6。", s["note"]))
+    hist, bh = (m or {}).get("history") or [], data.get("breadth_history") or []
+    if hist or bh:
+        story.append(_P("<b>【近 60 日判定軌跡與類股廣度】</b>", s["h1"]))
+        story.append(_track_panel(hist, bh))
+        if len(bh) > 20:
+            d20 = bh[-1]["bull"] - bh[-21]["bull"]
+            story.append(_P(f"多頭類股數 20 日前 {bh[-21]['bull']} → 今日 {bh[-1]['bull']}（{d20:+d}）；"
+                            "廣度先於大盤回升，常是底部形成的早期訊號，反之亦然。", s["note"]))
 
 
 def _x_labels(dates, every=20):
@@ -447,13 +577,22 @@ def _page_market(story, data, date_str, s):
                            refs=[(I.KD_HIGH, f"{I.KD_HIGH} 高檔"), (I.KD_LOW, f"{I.KD_LOW} 低檔")]))
     story.append(Spacer(1, 6))
 
-    head = [_P(f"<b>{h}</b>", s["th_s"]) for h in
-            ("MA5", "MA20 月線", "MA60 季線", "MA120 半年線", "MA240 年線", "月線乖離", "季線乖離", "均線型態", "MACD")]
-    row = [_P(_fmt(now.get(k), "{:,.0f}"), s["cell_c"]) for k in ("ma5", "ma20", "ma60", "ma120", "ma240")]
-    row += [_P(_fmt(now.get("bias20"), "{:+.2f}%"), s["cell_c"]),
-            _P(_fmt(now.get("bias60"), "{:+.2f}%"), s["cell_c"]),
-            _P(m["ma_arr"], s["cell_c"]), _P(m["macd_state"].replace("・", "<br/>"), s["cell_c"])]
-    story.append(_grid_table([head, row], [56, 60, 60, 66, 60, 58, 58, 58, 71.27], ACCENT, s))
+    lv = m.get("levels") or {}
+    lrows = lv.get("rows") or []
+    if lrows:
+        w = T.PRINTABLE_WIDTH / (len(lrows) + 1)
+        head = [_P("<b>關鍵價位</b>", s["th_s"])] + [_P(f"<b>{r['label']}</b>", s["th_s"]) for r in lrows]
+        vals = [_P("價位", s["cell_c"])] + [_P(f"{r['value']:,.0f}", s["cell_c"]) for r in lrows]
+        dist = [_P("與收盤", s["cell_c"])] + [
+            _P(f"{'收盤高於' if r['dist'] >= 0 else '收盤低於'}<br/>{abs(r['dist']):.1f}%", s["cell_c"]) for r in lrows]
+        story.append(_grid_table([head, vals, dist], [w] * (len(lrows) + 1), ACCENT, s))
+        sup, res = lv.get("support"), lv.get("resistance")
+        story.append(_P(
+            f"均線型態：{m['ma_arr']}｜MACD：{m['macd_state']}｜"
+            + (f"最近支撐 <b>{sup['label']} {sup['value']:,.0f}</b>（下方 {sup['dist']:.1f}%）" if sup else "下方無支撐參考")
+            + "｜"
+            + (f"最近壓力 <b>{res['label']} {res['value']:,.0f}</b>（上方 {-res['dist']:.1f}%）" if res else "上方無壓力參考")
+            + "。", s["note"]))
 
 
 _SEC_COLS = [60, 60, 56, 52, 64, 38, 84, 52, 81.27]
@@ -503,18 +642,19 @@ def _group_summary(name, secs, m_ret20):
     return txt
 
 
-def _group_block(story, gname, secs, m_ret20, s, chart=True):
+def _group_block(story, gname, secs, m_ret20, s, chart=True, dates=None, hist_dates=None):
     color = GROUP_COLORS[gname]
     story.append(_P(f"<b>【{gname}】</b>", s["h1"]))
     story.append(_P(_group_summary(gname, secs, m_ret20), s["body"]))
     story.append(Spacer(1, 4))
     story.append(_grid_table(_sector_rows(secs, s), _SEC_COLS, color, s))
     if chart:
-        ranked = sorted(secs, key=lambda x: (x["ret20"] is None, -(x["ret20"] or 0)))
         story.append(Spacer(1, 6))
-        story.append(_hbar_panel([x["name"] for x in ranked], [x["ret20"] for x in ranked],
-                                 ref=m_ret20, ref_label=f"大盤 {_fmt(m_ret20, '{:+.1f}%', '—')}",
-                                 title=f"{gname}・近 20 日漲跌幅（虛線＝加權指數）"))
+        story.append(_rotation_heat(secs, dates or [], row_h=10,
+                                    title=f"{gname}・近 20 日相對大盤強弱軌跡（輪動熱力格）"))
+        story.append(Spacer(1, 4))
+        story.append(_trend_strips(secs, hist_dates or [], row_h=9,
+                                   title=f"{gname}・近 60 日趨勢色帶（看出各類股何時轉多、轉空）"))
 
 
 def _page_sectors(story, data, date_str, s, groups, title):
@@ -529,29 +669,58 @@ def _page_sectors(story, data, date_str, s, groups, title):
         if gi:
             story.append(Spacer(1, 6))
         _group_block(story, gname, [by_name[n] for n in names if n in by_name], m_ret20, s,
-                     chart=len(groups) == 1)
+                     chart=len(groups) == 1, dates=data.get("rotation_dates"),
+                     hist_dates=[b["date"] for b in data.get("breadth_history") or []])
     if len(groups) > 1:
         secs = [by_name[n] for _, names in groups for n in names if n in by_name]
-        ranked = sorted(secs, key=lambda x: (x["ret20"] is None, -(x["ret20"] or 0)))
         story.append(Spacer(1, 6))
-        story.append(_hbar_panel([x["name"] for x in ranked], [x["ret20"] for x in ranked],
-                                 ref=m_ret20, ref_label=f"大盤 {_fmt(m_ret20, '{:+.1f}%', '—')}",
-                                 row_h=8.6, title="本頁類股・近 20 日漲跌幅（虛線＝加權指數）"))
+        story.append(_rotation_heat(secs, data.get("rotation_dates") or [], row_h=8,
+                                    title="本頁類股・近 20 日相對大盤強弱軌跡（輪動熱力格）"))
     story.append(Spacer(1, 4))
     story.append(_P("欄位：均線＝MA5/20/60 排列；MACD＝DIF 相對零軸與柱狀體動能；量比＝當日成交值 ÷ 20 日均值；"
                     "龍頭股 KD 代表類股進場時機；趨勢分數同大盤六項投票（類股無 KD，不影響分數）；"
-                    "「↑轉多/↓轉空」＝較前一交易日改變。", s["note"]))
+                    "「↑轉多/↓轉空」＝較前一交易日改變；熱力格每格＝自 20 日前起算的類股報酬 − 大盤報酬，"
+                    "顏色由灰轉青代表正在變強、轉橙代表轉弱。", s["note"]))
+
+
+def _chips_block(story, ch, s):
+    if not ch:
+        story.append(_P("籌碼資料待補（三大法人／融資歷史尚未累積）。", s["body"]))
+        return
+    t = ch["today"]
+    streak = (f"連續 {ch['foreign_streak']} 日{'買' if ch['foreign_streak_buy'] else '賣'}超"
+              if ch["foreign_streak"] else "—")
+    mg = ch["margin"][-1] if ch["margin"] else None
+    story.append(_kpi_row([
+        (f"外資買賣超（{ch['date'][5:]}）", f"{_fmt(t.get('foreign'), '{:+,.1f}')} 億", streak),
+        ("外資近 20 日累計", f"{_fmt(ch['foreign_20'], '{:+,.0f}')} 億", f"近 5 日 {_fmt(ch['foreign_5'], '{:+,.0f}')} 億"),
+        ("投信近 20 日累計", f"{_fmt(ch['trust_20'], '{:+,.0f}')} 億",
+         f"今日 {_fmt(t.get('trust'), '{:+,.1f}')} 億・自營 {_fmt(t.get('dealer'), '{:+,.1f}')} 億"),
+        (f"融資餘額（{(ch['margin_date'] or '—')[5:]}）", f"{_fmt(mg / 1e4 if mg else None, '{:,.0f}')} 萬張",
+         f"20 日 {_fmt(ch['margin_chg20'] / 1e4 if ch['margin_chg20'] is not None else None, '{:+,.1f}')} 萬張"
+         f"・金額 {_fmt(ch['margin_amt'], '{:,.0f}')} 億"),
+    ], s))
+    story.append(Spacer(1, 4))
+    n, xl = len(ch["dates"]), _x_labels(ch["dates"])
+    story.append(_ts_panel(n, [("投信", ch["trust"], T.AMBER, 1.2)],
+                           bars=("外資（億）", ch["foreign"], T.RAMP_TEAL[1], T.RAMP_CORAL[1]),
+                           height=135, title="三大法人每日買賣超（億元）", x_labels=xl, include_zero=True))
+    if len(ch["margin"]) >= 2:
+        story.append(Spacer(1, 4))
+        story.append(_ts_panel(len(ch["margin"]), [("融資餘額（萬張）", [v / 1e4 for v in ch["margin"]], T.NAVY, 1.3)],
+                               height=100, title="融資餘額（萬張）", fmt="{:,.0f}",
+                               x_labels=_x_labels(ch["margin_dates"])))
+    story.append(_P("解讀：外資連續買超且融資未同步暴增＝健康的法人行情；指數下跌時融資不減反增＝散戶接刀、"
+                    "籌碼凌亂；融資快速下降常出現在修正末段（斷頭／去槓桿）。", s["note"]))
 
 
 def _page_rotation(story, data, date_str, s):
     story.append(PageBreak())
-    _header(story, "產業強弱與資金輪動",
-            "相對強弱＝類股 20 日漲跌 − 加權指數 20 日漲跌（百分點）｜成交值占比＝類股成交金額 ÷ 32 類合計",
+    _header(story, "籌碼與資金輪動",
+            "三大法人買賣超（TWSE BFI82U，億元）・融資餘額（MI_MARGN）・類股趨勢轉換與成交值集中度",
             date_str, s, sample=data.get("_sample"))
     secs = data.get("sectors") or []
-    ranked = sorted(secs, key=lambda x: (x["rs20"] is None, -(x["rs20"] or 0)))
-    story.append(_hbar_panel([x["name"] for x in ranked], [x["rs20"] for x in ranked],
-                             unit="pp", row_h=10.4, title="32 類股相對大盤強弱（近 20 日，百分點）"))
+    _chips_block(story, data.get("chips"), s)
     story.append(Spacer(1, 6))
 
     # trend transitions
@@ -587,8 +756,8 @@ def _page_rotation(story, data, date_str, s):
                               ("RIGHTPADDING", (0, 0), (0, -1), 10)]))
     story.append(wrap)
     story.append(Spacer(1, 4))
-    story.append(_P("解讀：相對強弱為正且趨勢多頭的類股為當前主流；成交占比高但量比 < 1 代表資金熱度降溫；"
-                    "由空轉多且量比 > 1 的類股為潛在輪動標的（仍需基本面確認）。", s["note"]))
+    story.append(_P("成交占比高但量比 < 1 代表資金熱度降溫；由空轉多且量比 > 1 的類股為潛在輪動標的"
+                    "（仍需基本面確認）。各類股相對強弱軌跡見 P3–P5 熱力格。", s["note"]))
 
 
 def _page_method(story, data, date_str, s):
@@ -605,6 +774,9 @@ def _page_method(story, data, date_str, s):
         ("成交量（值）", "成交金額（億元）、20 日均量、5/20 日均量比", f"量比 ≥ {I.VOL_CONFIRM:.1f} 才視為量能確認；價漲量增加分、價跌量增扣分"),
         ("趨勢判定", "六項 ±1 投票（見 P1）", f"合計 ≥ {I.TREND_BULL:+d} 多頭、≤ {I.TREND_BEAR:+d} 空頭，其餘盤整；需 ≥ {I.MIN_SESSIONS} 個交易日"),
         ("買進評估", "趨勢 × KD 時機 3×3 矩陣（見 P1）", "大盤用加權指數 KD；類股用龍頭股 KD（類股指數無高低價）"),
+        ("籌碼", "三大法人買賣超（億元）、融資餘額（張）", "外資連續買賣超天數、20 日累計；融資與指數背離＝籌碼凌亂（P6）"),
+        ("輪動熱力格", "類股自 20 日前起算報酬 − 大盤同期報酬", "由灰轉青＝正在變強、轉橙＝轉弱；看「趨勢」而非單日（P3–P5）"),
+        ("關鍵價位", "四條均線＋20 日與 52 週高低點", "收盤上方最近者＝壓力、下方最近者＝支撐（P2）"),
     ]:
         rows.append([_P(a, s["cell"]), _P(b_, s["cell"]), _P(c, s["cell"])])
     story.append(_grid_table(rows, [70, 180, 297.27], ACCENT, s))

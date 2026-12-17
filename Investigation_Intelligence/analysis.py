@@ -12,6 +12,8 @@ from core.data.twse_history import SECTOR_CODES, SECTOR_GROUPS
 from Investigation_Intelligence import indicators as I
 
 CHART_SESSIONS = 120     # 大盤技術圖顯示的交易日數
+HISTORY_SESSIONS = 60    # 判定軌跡／類股廣度／籌碼走勢的回看交易日數
+ROTATION_SESSIONS = 20   # 類股輪動熱力格的欄數（交易日）
 
 
 def _r(v, nd=2):
@@ -44,6 +46,13 @@ def _market(taiex, as_of):
         "bias60": _r((c[i] / s["ma60"][i] - 1) * 100) if s["ma60"][i] else None,
     })
     trend, timing = I.trend_at(s, i), I.kd_timing(s, i)
+    history = []
+    for j in range(max(0, len(dates) - HISTORY_SESSIONS), len(dates)):
+        tj = I.trend_at(s, j)
+        light = I.entry_verdict(tj, I.kd_timing(s, j))[0]
+        history.append({"date": dates[j], "close": c[j], "key": tj["key"] if tj else None,
+                        "total": tj["total"] if tj else None, "light": light})
+    levels = _levels(s, hi, lo, c, i)
     w = slice(max(0, len(dates) - CHART_SESSIONS), len(dates))
     chart = {"dates": dates[w]}
     for k in ("close", "ma20", "ma60", "ma120", "vol", "vol_ma20", "dif", "dea", "osc", "k", "d"):
@@ -53,8 +62,30 @@ def _market(taiex, as_of):
         "trend_prev5": I.trend_at(s, i - 5), "timing": timing,
         "entry": I.entry_verdict(trend, timing),
         "ma_arr": I.ma_arrangement(s, i), "macd_state": I.macd_state(s, i),
-        "chart": chart, "sessions": len(dates),
+        "chart": chart, "sessions": len(dates), "history": history, "levels": levels,
     }
+
+
+def _levels(s, hi, lo, c, i):
+    """關鍵價位：均線與區間高低點，各附與收盤的距離（%，正＝收盤在其上方）."""
+    close = c[i]
+    rows = []
+    for key, label in (("ma20", "月線 MA20"), ("ma60", "季線 MA60"), ("ma120", "半年線 MA120"),
+                       ("ma240", "年線 MA240")):
+        v = s[key][i]
+        if v:
+            rows.append((label, v))
+    for n, label in ((20, "20 日"), (240, "52 週")):
+        if i + 1 >= n:
+            h, l_ = max(hi[i + 1 - n:i + 1]), min(lo[i + 1 - n:i + 1])
+            rows += [(f"{label}高點", h), (f"{label}低點", l_)]
+    out = [{"label": lab, "value": round(v, 2), "dist": round((close / v - 1) * 100, 2)}
+           for lab, v in rows]
+    above = [r for r in out if r["dist"] < 0]       # levels above the close = resistance
+    below = [r for r in out if r["dist"] >= 0]      # levels below = support
+    return {"rows": out,
+            "resistance": min(above, key=lambda r: -r["dist"]) if above else None,
+            "support": min(below, key=lambda r: r["dist"]) if below else None}
 
 
 def _leader_timing(ohlc, as_of):
@@ -71,7 +102,7 @@ def _leader_timing(ohlc, as_of):
     return t
 
 
-def _sectors(sector_store, leaders, leader_ohlc, as_of, market_ret20):
+def _sectors(sector_store, leaders, leader_ohlc, as_of, market_ret20, taiex=None):
     days = sector_store.get("days") or {}
     dates = sorted(d for d in days if d <= as_of)
     group_of = {s: g for g, ss in SECTOR_GROUPS for s in ss}
@@ -86,6 +117,9 @@ def _sectors(sector_store, leaders, leader_ohlc, as_of, market_ret20):
         lead["timing"] = _leader_timing((leader_ohlc or {}).get(sec), as_of)
         trend = I.trend_at(s, i) if i >= 0 else None
         ret20 = I.pct_change(closes, i, 20) if i >= 20 else None
+        hist_keys = [(I.trend_at(s, j) or {}).get("key")
+                     for j in range(max(0, i + 1 - HISTORY_SESSIONS), i + 1)]
+        rot = _rotation_path(dates, closes, taiex or {}, i)
         turn = vols[i] if i >= 0 else None
         out.append({
             "name": sec, "group": group_of[sec],
@@ -104,8 +138,72 @@ def _sectors(sector_store, leaders, leader_ohlc, as_of, market_ret20):
             "trend_prev5": I.trend_at(s, i - 5) if i >= 5 else None,
             "leader": lead,
             "entry": I.entry_verdict(trend, lead["timing"]),
+            "trend_hist": hist_keys,
+            "rotation": rot,
         })
     return out, (dates[-1] if dates else None), len(dates)
+
+
+def _rotation_path(dates, closes, taiex, i):
+    """Cumulative relative strength vs TAIEX over the last ROTATION_SESSIONS:
+    cell t = sector return since t0 − TAIEX return since t0 (percentage points)."""
+    j0 = i - ROTATION_SESSIONS
+    if j0 < 0 or closes[j0] in (None, 0) or dates[j0] not in taiex:
+        return None
+    t0 = taiex[dates[j0]][3]
+    out = []
+    for j in range(j0 + 1, i + 1):
+        cj, tj = closes[j], (taiex.get(dates[j]) or [None] * 4)[3]
+        out.append(None if cj is None or tj is None else
+                   round(((cj / closes[j0]) - (tj / t0)) * 100, 2))
+    return out
+
+
+def _breadth_history(sectors, dates):
+    n = min((len(x["trend_hist"]) for x in sectors), default=0)
+    out = []
+    for k in range(n):
+        keys = [x["trend_hist"][len(x["trend_hist"]) - n + k] for x in sectors]
+        out.append({"date": dates[len(dates) - n + k] if dates else None,
+                    "bull": keys.count("bull"), "range": keys.count("range"),
+                    "bear": keys.count("bear")})
+    return out
+
+
+def _chips(chips_store, as_of):
+    """三大法人＋融資 series (≤ as_of, last HISTORY_SESSIONS) and today's reading."""
+    days = (chips_store or {}).get("days") or {}
+    dates = [d for d in sorted(days) if d <= as_of and "total" in days[d]][-HISTORY_SESSIONS:]
+    if len(dates) < 2:
+        return None
+    rows = [days[d] for d in dates]
+
+    def col(k):
+        return [r.get(k) for r in rows]
+    foreign = col("foreign")
+    streak, sign = 0, None
+    for v in reversed(foreign):
+        sg = (v or 0) > 0
+        if sign is None:
+            sign = sg
+        if sg != sign or v is None:
+            break
+        streak += 1
+    mdates = [d for d in dates if "margin_lots" in days[d]]
+    margin = [days[d]["margin_lots"] for d in mdates]
+    return {
+        "dates": dates, "foreign": foreign, "trust": col("trust"), "dealer": col("dealer"),
+        "total": col("total"), "today": rows[-1], "date": dates[-1],
+        "foreign_5": _r(sum(v or 0 for v in foreign[-5:])),
+        "foreign_20": _r(sum(v or 0 for v in foreign[-20:])),
+        "trust_20": _r(sum(v or 0 for v in col("trust")[-20:])),
+        "foreign_streak": streak, "foreign_streak_buy": bool(sign),
+        "margin_dates": mdates, "margin": margin,
+        "margin_date": mdates[-1] if mdates else None,
+        "margin_chg5": (margin[-1] - margin[-6]) if len(margin) > 5 else None,
+        "margin_chg20": (margin[-1] - margin[-21]) if len(margin) > 20 else None,
+        "margin_amt": days[mdates[-1]].get("margin_amt") if mdates else None,
+    }
 
 
 def backtest_summary(taiex, as_of, horizon=20):
@@ -141,12 +239,13 @@ def backtest_summary(taiex, as_of, horizon=20):
     return out
 
 
-def build_analysis(taiex, sector_store, leaders, leader_ohlc, as_of):
+def build_analysis(taiex, sector_store, leaders, leader_ohlc, as_of, chips_store=None):
     """Full report dataset as of ``as_of`` (ISO date, inclusive)."""
     market = _market(taiex or {}, as_of)
     m_ret20 = (market or {}).get("now", {}).get("ret20")
     sectors, sec_date, sec_sessions = _sectors(sector_store or {}, leaders, leader_ohlc,
-                                              as_of, m_ret20)
+                                              as_of, m_ret20, taiex)
+    sdates = sorted(d for d in ((sector_store or {}).get("days") or {}) if d <= as_of)
     counts = {"bull": 0, "range": 0, "bear": 0, "na": 0}
     bull_turn = known_turn = 0.0
     for x in sectors:
@@ -165,7 +264,23 @@ def build_analysis(taiex, sector_store, leaders, leader_ohlc, as_of):
         "backtest": backtest_summary(taiex, as_of),
         "breadth": dict(counts, bull_turnover_share=_r(bull_turn / known_turn * 100, 1)
                         if known_turn else None),
+        "breadth_history": _breadth_history(sectors, sdates),
+        "rotation_dates": sdates[-ROTATION_SESSIONS:],
+        "chips": _chips(chips_store, as_of),
     }
+
+
+def sample_chips(taiex, seed=11):
+    """Synthetic chips store aligned to a sample TAIEX (offline sample path)."""
+    rng = random.Random(seed)
+    days, lots = {}, 8_400_000
+    for d in sorted(taiex)[-120:]:
+        f, t, de = rng.gauss(0, 120), rng.gauss(0, 30), rng.gauss(0, 20)
+        lots += int(rng.gauss(0, 25_000))
+        days[d] = {"foreign": round(f, 2), "trust": round(t, 2), "dealer": round(de, 2),
+                   "total": round(f + t + de, 2), "margin_lots": lots, "short_lots": 200_000,
+                   "margin_amt": round(lots / 2000, 2)}
+    return {"days": days}
 
 
 # ---- offline sample (same code path, synthetic deterministic history) -------

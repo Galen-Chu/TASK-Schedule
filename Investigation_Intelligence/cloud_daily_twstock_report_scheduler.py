@@ -21,7 +21,7 @@ from core.scheduler_base import BaseReportScheduler, today_str
 from core.data import twse_history as H
 from core.data.fetchers import fetch_yahoo_ohlc
 from core.dispatch.drive_uploader import upload_to_drive
-from Investigation_Intelligence.analysis import build_analysis, sample_stores
+from Investigation_Intelligence.analysis import build_analysis, sample_chips, sample_stores
 
 # Relative to DRIVE_FOLDER_ID, which IS the ScheduleReport folder — the
 # file lands in ScheduleReport/financial_investigation.
@@ -38,7 +38,8 @@ class TWStockReportScheduler(BaseReportScheduler):
         taiex, sectors, leader_ohlc = sample_stores(self.date_str)
         leaders = {s: {"code": c, "name": n, "cap": None}
                    for s, (c, n) in H.FALLBACK_LEADERS.items()}
-        data = build_analysis(taiex, sectors, leaders, leader_ohlc, self.date_str)
+        data = build_analysis(taiex, sectors, leaders, leader_ohlc, self.date_str,
+                              sample_chips(taiex))
         data.update({"_sample": True, "_source": "sample", "leaders_as_of": ""})
         return data
 
@@ -68,6 +69,14 @@ class TWStockReportScheduler(BaseReportScheduler):
             leaders = H.load_store("leaders.json", {})
         lead_map = leaders.get("map") or {s: {"code": c, "name": n, "cap": None}
                                           for s, (c, n) in H.FALLBACK_LEADERS.items()}
+        try:
+            # 籌碼: the last 40 known sessions — fills new days and late margin tables
+            recent = sorted(d for d in sectors.get("days", {}) if d <= end.isoformat())[-40:]
+            chips, n = H.update_chips(recent, max_calls=12)
+            notes.append(f"chips +{n}")
+        except Exception as exc:  # noqa: BLE001 — chips panels render 「待補」
+            self.logger.warning("籌碼更新失敗（%s），沿用歷史庫", exc)
+            chips = H.load_store("chips.json", {"days": {}})
 
         if len(taiex) < 70 or not sectors.get("days"):
             self.logger.warning("歷史庫不足（TAIEX %d 日）——請先跑 scripts/backfill_twstock.py",
@@ -88,7 +97,7 @@ class TWStockReportScheduler(BaseReportScheduler):
         if missing:
             self.logger.warning("龍頭股 OHLC 缺 %d 檔：%s（KD 標待補）", len(missing), ",".join(missing))
 
-        data = build_analysis(taiex, sectors, lead_map, leader_ohlc, end.isoformat())
+        data = build_analysis(taiex, sectors, lead_map, leader_ohlc, end.isoformat(), chips)
         data.update({
             "_sample": False,
             "_source": "+".join(sources) or "store",

@@ -67,6 +67,13 @@ def build_digest(data, date_str):
         "backtest": d.get("backtest"),
         "leaders_as_of": d.get("leaders_as_of"),
         "sectors": sectors,
+        # additive (2026-12-17): chips, key levels, breadth trend — schema_version unchanged
+        "chips": None if not d.get("chips") else {
+            k: d["chips"].get(k) for k in ("date", "foreign_5", "foreign_20", "trust_20", "foreign_streak",
+                                           "foreign_streak_buy", "margin_date", "margin_chg5", "margin_chg20",
+                                           "margin_amt")} | {"today": d["chips"].get("today")},
+        "levels": (m.get("levels") or {}).get("rows"),
+        "breadth_history": (d.get("breadth_history") or [])[-20:],
     }
 
 
