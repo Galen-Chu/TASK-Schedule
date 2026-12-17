@@ -382,6 +382,24 @@ def fetch_taiwan_air():
     return out
 
 
+TW_CLIMATE_POINT = ("台北", 25.03, 121.56)
+
+
+def fetch_taiwan_climate(today):
+    """Open-Meteo ERA5 archive for Taipei, 1940-01-01 → today−6 (archive lag ~5 d):
+    {"time": [...], "temp": [...], "precip": [...]} or None. One request, ~600 KB."""
+    end = (today - datetime.timedelta(days=6)).isoformat()
+    _, lat, lon = TW_CLIMATE_POINT
+    js = _json(_get("https://archive-api.open-meteo.com/v1/archive?"
+                    f"latitude={lat}&longitude={lon}&start_date=1940-01-01&end_date={end}"
+                    "&daily=temperature_2m_mean,precipitation_sum&timezone=Asia%2FTaipei", timeout=120))
+    d = (js or {}).get("daily") or {}
+    if not d.get("time"):
+        return None
+    return {"time": d["time"], "temp": d.get("temperature_2m_mean") or [],
+            "precip": d.get("precipitation_sum") or []}
+
+
 def fetch_taiwan_rivers(today):
     """Daily discharge: last 3 years (for P90/P99 flood thresholds) + 7-day forecast."""
     start = (today - datetime.timedelta(days=3 * 365)).isoformat()

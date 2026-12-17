@@ -176,11 +176,12 @@ def test_one_failing_source_never_sinks_the_others(monkeypatch):
     for name in ("fetch_volcano", "fetch_taiwan_weather", "fetch_taiwan_air"):
         monkeypatch.setattr(E, name, lambda: None)
     monkeypatch.setattr(E, "fetch_taiwan_rivers", lambda today: None)
+    monkeypatch.setattr(E, "fetch_taiwan_climate", lambda today: None)
     monkeypatch.setattr(A, "_owid", lambda key: None)
     monkeypatch.setattr(E, "fetch_sst_grid", lambda: None)
     raw = A.collect(datetime.date(2026, 11, 29))
     assert raw["coral"] is None and "era5" in calls and "quakes" in calls
-    assert len(raw) == 20
+    assert len(raw) == 21
 
 
 def test_state_written_only_for_todays_run(tmp_path, monkeypatch):

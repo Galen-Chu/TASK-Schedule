@@ -48,6 +48,11 @@ def build_digest(data, date_str):
                                            "alarm_recent")} for r in task["rows"]]
                     for k, task in (data.get("sandbox") or {}).items()},
         "sources_missing": data.get("sources_missing") or [],
+        # additive (2026-12-17)
+        "taiwan_climate": None if not data.get("tw_climate") else {
+            k: data["tw_climate"].get(k) for k in ("as_of", "point", "temp_anom_30", "temp_anom_90", "precip_30",
+                                                   "precip_pct_30", "precip_90", "precip_pct_90", "annual_anom_last")},
+        "trajectory": data.get("trajectory") or [],
     }
 
 

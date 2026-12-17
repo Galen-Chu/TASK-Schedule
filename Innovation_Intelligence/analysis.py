@@ -47,6 +47,7 @@ def collect(today):
         "tw_weather": E.fetch_taiwan_weather,
         "tw_air": E.fetch_taiwan_air,
         "tw_rivers": lambda: E.fetch_taiwan_rivers(today),
+        "tw_climate": lambda: E.fetch_taiwan_climate(today),
     })
     raw = {}
     for key, job in jobs.items():
@@ -173,6 +174,69 @@ def _rivers(raw, today):
     return out
 
 
+def _tw_climate(raw):
+    """台北長期氣候：年均溫（完整年）＋近 30/90 日溫度距平與雨量占常年比例（1991–2020 同窗口）."""
+    if not raw or len(raw.get("time") or []) < 3650:
+        return None
+    rows = []
+    for t, tv, pv in zip(raw["time"], raw["temp"], raw["precip"]):
+        try:
+            rows.append((datetime.date.fromisoformat(t), tv, pv))
+        except ValueError:
+            pass
+    last = rows[-1][0]
+    by_year = {}
+    for d, tv, _ in rows:
+        if tv is not None:
+            by_year.setdefault(d.year, []).append(tv)
+    annual = [(y, sum(v) / len(v)) for y, v in sorted(by_year.items()) if len(v) >= 360 and y < last.year]
+
+    def window(days, year):
+        end = last.replace(year=year) if not (last.month == 2 and last.day == 29) else last.replace(year=year, day=28)
+        start = end - datetime.timedelta(days=days - 1)
+        sel = [(tv, pv) for d, tv, pv in rows if start <= d <= end]
+        if len(sel) < days * 0.9:
+            return None, None
+        temps = [x for x, _ in sel if x is not None]
+        prec = [p for _, p in sel if p is not None]
+        return (sum(temps) / len(temps) if temps else None), (sum(prec) if prec else None)
+
+    out = {"as_of": last.isoformat(), "annual": annual, "point": E.TW_CLIMATE_POINT[0]}
+    for days in (30, 90):
+        t_now, p_now = window(days, last.year)
+        clim = [window(days, y) for y in range(1991, 2021)]
+        t_cl = [t for t, _ in clim if t is not None]
+        p_cl = [p for _, p in clim if p is not None]
+        out[f"temp_anom_{days}"] = round(t_now - sum(t_cl) / len(t_cl), 2) if t_now is not None and t_cl else None
+        out[f"precip_{days}"] = round(p_now, 1) if p_now is not None else None
+        out[f"precip_pct_{days}"] = (round(p_now / (sum(p_cl) / len(p_cl)) * 100) if p_now is not None and p_cl
+                                     and sum(p_cl) else None)
+    if annual:
+        base = [v for y, v in annual if 1991 <= y <= 2020]
+        out["annual_anom_last"] = round(annual[-1][1] - sum(base) / len(base), 2) if base else None
+        out["warmest"] = sorted(annual, key=lambda x: -x[1])[:3]
+    return out
+
+
+def trajectory(state, data, days=14):
+    """近兩週訊號軌跡：每日快照（含今天）→ 可比較的指標列."""
+    snaps = dict((state or {}).get("snapshots") or {})
+    snaps[data["date"]] = snapshot(data)
+    out = []
+    for d in sorted(snaps)[-days:]:
+        sn = snaps[d]
+        v = sn.get("values") or {}
+        gd = sn.get("gdacs") or {}
+        out.append({"date": d, "temp": v.get("temp"), "oni": v.get("oni"), "phase": v.get("enso_phase"),
+                    "ice_n": v.get("ice_n"), "ice_s": v.get("ice_s"),
+                    "red": sum(1 for a in gd.values() if a == "Red"),
+                    "orange": sum(1 for a in gd.values() if a == "Orange"),
+                    "quakes6": len(sn.get("quakes6") or []),
+                    "rivers_alert": sum(1 for st in (sn.get("rivers") or {}).values() if st != "normal"),
+                    "alarms": sum(len(p) for p in (sn.get("alarms") or {}).values())})
+    return out
+
+
 PM_BANDS = [(15.4, "良好", "normal"), (35.4, "普通", "high"), (54.4, "對敏感族群不健康", "extreme"),
             (1e9, "不健康", "extreme")]
 
@@ -225,6 +289,7 @@ def build(raw, today):
     data["tw_weather"] = raw.get("tw_weather")
     data["tw_air"] = raw.get("tw_air")
     data["tw_rivers"] = _rivers(raw.get("tw_rivers"), today)
+    data["tw_climate"] = _tw_climate(raw.get("tw_climate"))
 
     enso, temp = data["enso"], data["temp"]
     try:

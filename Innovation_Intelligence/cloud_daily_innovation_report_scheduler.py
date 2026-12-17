@@ -34,6 +34,7 @@ class InnovationReportScheduler(BaseReportScheduler):
         state = A.load_state()
         since, changes = A.diff_with_previous(data, state)
         data["changes"], data["changes_since"] = changes, since
+        data["trajectory"] = A.trajectory(state, data)
         # persist only for today's real run with live data (tests, back-dated
         # runs and all-sources-failed runs never write — an empty snapshot
         # would make tomorrow report every event as "new")
@@ -58,7 +59,7 @@ class InnovationReportScheduler(BaseReportScheduler):
         data = A.build({}, day)
         data["sources_missing"] = ["全部"]
         data["_source"] = "none"
-        return self._finish(data, [], 20)
+        return self._finish(data, [], 21)
 
     def render_pdf(self, data):
         from Innovation_Intelligence.pdf_generator import generate_pdf

@@ -610,6 +610,23 @@ def _page_human(story, data, date_str, s):
                                      title=f"{name}流量", unit="m³/s", fmt="{:,.0f}"))
         story.append(_side(*cells))
         story.append(_P("近 30 日＋未來 7 日預報（紫線＝今天）；虛線＝近 3 年第 90 百分位（偏高門檻）。", s["note"]))
+    cl = data.get("tw_climate")
+    if cl and cl.get("annual"):
+        yrs = [y for y, _ in cl["annual"]]
+        story.append(Spacer(1, 6))
+        story.append(Ch.stripes([v for _, v in cl["annual"]], {i: str(y) for i, y in enumerate(yrs) if y % 10 == 0},
+                                W, 58, title=f"台灣暖化條紋：{cl['point']} {yrs[0]}–{yrs[-1]} 年均溫"
+                                              f"（ERA5；{yrs[-1]} 年較 1991–2020 {cl['annual_anom_last']:+.2f}°C）"))
+
+        def pct_label(p):
+            if p is None:
+                return "待補"
+            return f"{p}%（{'明顯偏乾' if p < 50 else '偏乾' if p < 80 else '正常' if p <= 120 else '偏濕'}）"
+        story.append(_P(
+            f"截至 {cl['as_of']}：近 30 日雨量 {cl['precip_30']} mm＝常年 {pct_label(cl['precip_pct_30'])}；"
+            f"近 90 日 {cl['precip_90']} mm＝常年 {pct_label(cl['precip_pct_90'])}；"
+            f"近 30 日氣溫較常年 {cl['temp_anom_30']:+.2f}°C。最暖三年："
+            + "、".join(f"{y}（{v:.2f}°C）" for y, v in cl["warmest"]) + "。", s["note"]))
 
 
 # ---- P7 -------------------------------------------------------------------------------------
@@ -635,7 +652,24 @@ def _flow_diagram(width, height=120):
 
 
 def _page_method(story, data, date_str, s):
-    _header(story, "方法論・資料來源", "世界怎麼被理解：觀測 → 偵測 → 回測 → 報告", date_str, s)
+    _header(story, "訊號軌跡・方法論・資料來源", "近兩週的世界狀態變化，以及這份報告怎麼觀測、偵測、回測",
+            date_str, s)
+    tr = data.get("trajectory") or []
+    if len(tr) >= 2:
+        story.append(_P("<b>【近兩週訊號軌跡】</b>每日快照逐日對照——看趨勢是否延續，而不只看今天", s["h2"]))
+        rows = [_th(("日期", "全球氣溫", "ONI・ENSO", "北極海冰", "南極海冰", "紅/橙警報", "M6+ 地震",
+                     "河川偏高", "偵測器訊號"), s)]
+        for r in tr:
+            rows.append([_P(r["date"][5:], s["cell_c"]),
+                         _P(f"{r['temp']:.2f}°C" if r["temp"] is not None else "—", s["cell_c"]),
+                         _P((f"{r['oni']:+.2f} " if r["oni"] is not None else "") + (r["phase"] or "—"), s["cell_c"]),
+                         _P(f"{r['ice_n']:.2f}" if r["ice_n"] is not None else "—", s["cell_c"]),
+                         _P(f"{r['ice_s']:.2f}" if r["ice_s"] is not None else "—", s["cell_c"]),
+                         _P(f"{r['red']}/{r['orange']}", s["cell_c"]), _P(str(r["quakes6"]), s["cell_c"]),
+                         _P(str(r["rivers_alert"]), s["cell_c"]), _P(str(r["alarms"]), s["cell_c"])])
+        story.append(_table(rows, [40, 60, 92, 58, 58, 58, 54, 54, W - 474], s))
+        story.append(_P("海冰單位：百萬 km²。一列＝一天的快照；同一欄連續數日同向變化，比單日數值更有參考意義。", s["note"]))
+        story.append(Spacer(1, 6))
     story.append(_flow_diagram(W))
     story.append(Spacer(1, 6))
     rows = [_th(("面向", "資料（全部免金鑰）", "頻率／歷史"), s)]
@@ -648,7 +682,8 @@ def _page_method(story, data, date_str, s):
         ("大氣環流／太空", "NOAA CPC 北極振盪 AO；NOAA SWPC 地磁 Kp", "每月／每 3 小時"),
         ("地圈與災害", "USGS 地震、GDACS 災害警報、NASA EONET、Smithsonian 火山週報", "即時～每週"),
         ("人類的回應", "Our World in Data：再生能源占比、CO2 排放", "每年"),
-        ("台灣在地", "Open-Meteo：天氣、空氣品質、GloFAS 河川流量（近 3 年＋7 日預報）", "每小時～每日"),
+        ("台灣在地", "Open-Meteo：天氣、空氣品質、GloFAS 河川流量（近 3 年＋7 日預報）；ERA5 歷史（台北 1940 起）",
+         "每小時～每日"),
     ]:
         rows.append([_P(f"<b>{a}</b>", s["cell"]), _P(b, s["cell"]), _P(c, s["cell"])])
     story.append(_table(rows, [80, W - 200, 120], s))
