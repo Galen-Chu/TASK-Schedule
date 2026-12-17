@@ -339,6 +339,111 @@ def update_sectors(end_date, start_date=None, max_calls=20, pause=1.0, today=Non
     return store, added
 
 
+# ---- 籌碼：三大法人買賣超＋融資融券（2026-12-16 加入） -------------------------
+# BFI82U (amounts, NTD) and MI_MARGN selectType=MS (market summary) are both
+# per-day. The trading calendar comes from sectors.json (only sessions the
+# store already knows are fetched — no holiday logic needed). MI_MARGN is
+# published hours after BFI82U, so a session may first be stored with
+# institutional flows only; later runs fill its margin (CHIPS_MARGIN_RECHECK).
+CHIPS_MARGIN_RECHECK = 10      # recent sessions re-tried for a late margin table
+
+
+def parse_bfi82u(payload):
+    """BFI82U → {"foreign","trust","dealer","total"} net buy in 億元, or None."""
+    if (payload or {}).get("stat") != "OK":
+        return None
+    net = {}
+    for row in payload.get("data") or []:
+        if len(row) < 4:
+            continue
+        name, v = str(row[0]), _num(row[3])
+        if v is None:
+            continue
+        if name.startswith("外資"):
+            net["foreign"] = net.get("foreign", 0.0) + v
+        elif name.startswith("投信"):
+            net["trust"] = net.get("trust", 0.0) + v
+        elif name.startswith("自營商"):
+            net["dealer"] = net.get("dealer", 0.0) + v
+        elif name.startswith("合計"):
+            net["total"] = v
+    if "total" not in net:
+        return None
+    return {k: round(v / 1e8, 2) for k, v in net.items()}
+
+
+def parse_margin_summary(payload):
+    """MI_MARGN selectType=MS → {"margin_lots","short_lots","margin_amt"(億)} or None."""
+    if (payload or {}).get("stat") != "OK":
+        return None
+    out = {}
+    for tb in payload.get("tables") or []:
+        for row in tb.get("data") or []:
+            if not row or len(row) < 6:
+                continue
+            name, bal = str(row[0]), _num(row[5])
+            if bal is None:
+                continue
+            if name.startswith("融資(交易單位)"):
+                out["margin_lots"] = int(bal)
+            elif name.startswith("融券(交易單位)"):
+                out["short_lots"] = int(bal)
+            elif name.startswith("融資金額"):
+                out["margin_amt"] = round(bal / 1e5, 2)        # 仟元 → 億元
+    return out if "margin_lots" in out else None
+
+
+def update_chips(sessions, max_calls=20, pause=1.0):
+    """Fill chips.json for the given trading-day ISO dates (oldest first).
+
+    Fetches BFI82U for sessions not yet stored, and MI_MARGN for stored
+    sessions still missing margin (late publication). A transport failure
+    stops the run — never recorded as "no data". Returns (store, n_new).
+    """
+    store = load_store("chips.json", {"days": {}})
+    days = store["days"]
+    recheck = set(sorted(sessions)[-CHIPS_MARGIN_RECHECK:])
+    calls, added = 0, 0
+    for iso in sorted(sessions):
+        have = days.get(iso) or {}
+        need_inst = "total" not in have
+        need_margin = "margin_lots" not in have and (need_inst or iso in recheck)
+        if not (need_inst or need_margin):
+            continue
+        if calls >= max_calls:
+            log.warning("籌碼回補達單次上限 %d 次，剩餘日期留待下次（%s 起）", max_calls, iso)
+            break
+        ymd = iso.replace("-", "")
+        if need_inst:
+            if calls:
+                time.sleep(pause)
+            raw = _get_json_retry(f"{_TWSE}/fund/BFI82U?dayDate={ymd}&type=day&response=json")
+            calls += 1
+            if raw is None:
+                log.warning("三大法人 %s 抓取失敗，停止本次回補", iso)
+                break
+            inst = parse_bfi82u(raw)
+            if inst:
+                have.update(inst)
+                added += 1
+        if need_margin:
+            time.sleep(pause)
+            raw = _get_json_retry(f"{_TWSE}/marginTrading/MI_MARGN?date={ymd}&selectType=MS&response=json")
+            calls += 1
+            if raw is None:
+                log.warning("融資 %s 抓取失敗，停止本次回補", iso)
+                if have:
+                    days[iso] = have
+                break
+            mg = parse_margin_summary(raw)
+            if mg:
+                have.update(mg)
+        if have:
+            days[iso] = have
+    save_store("chips.json", store)
+    return store, added
+
+
 def update_leaders(today=None, force=False):
     """Market-cap leader per sector, refreshed every LEADER_TTL_DAYS."""
     today = today or datetime.date.today()

@@ -29,8 +29,17 @@ def main():
     ap.add_argument("--sectors-from", default="2025-10-01", help="類股起始日")
     ap.add_argument("--to", default=datetime.date.today().isoformat())
     ap.add_argument("--pause", type=float, default=2.0, help="每次呼叫間隔秒數（TWSE 限流）")
+    ap.add_argument("--chips-only", action="store_true",
+                    help="只回補籌碼（三大法人＋融資），交易日取自既有 sectors.json")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
+    if args.chips_only:
+        sessions = sorted(H.load_store("sectors.json", {"days": {}})["days"])
+        for i in range(0, len(sessions), 20):          # save every 20 sessions (resumable)
+            store, n = H.update_chips(sessions[:i + 20], max_calls=60, pause=args.pause)
+            print(f"chips through {sessions[min(i + 19, len(sessions) - 1)]}: +{n}, total "
+                  f"{len(store['days'])}", flush=True)
+        return
 
     end = datetime.date.fromisoformat(args.to)
     store, n = H.update_taiex(end, datetime.date.fromisoformat(args.taiex_from), pause=args.pause)
