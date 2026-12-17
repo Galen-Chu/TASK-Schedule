@@ -284,3 +284,14 @@
     `git credential fill`）。dry-run 與排程器實跑皆 exit 0（當日已由 schedule run 覆蓋 → no action）。
   * 教訓：**本機排程任務綁主機，換主機開發要重註冊**——已寫進 CLAUDE.md 當前狀態。
   * 同批：CLAUDE.md 時間軸移入本檔（蒸餾）、`main.py all` 註解更正為六份。
+- 2026-12-17（**3I 實質強化＋海溫修復**，Galen 核准全部建議、維持 7 頁）：
+  * 評估依據（12-16 實際產出）：三份皆穩定 7 頁，偏空頁 Investigation P3/P4 62%、Innovation P2/P7、
+    Incarnation P5/P7；Innovation 海溫 12-16 三鏡像同時 404（ERDDAP 重載卸載資料集）→ 第二輪＋NCEI 正式版備援。
+  * Investigation：P1 判定軌跡＋類股廣度、P2 關鍵價位、P3–P5 輪動熱力格、P3/P4 趨勢色帶、P6 改「籌碼與資金輪動」
+    （新 `data/twstock/chips.json`：BFI82U＋MI_MARGN；本機已回補 293 交易日 0 失敗）。
+  * Innovation：P6 台灣長期氣候（ERDDAP 外第 21 源：Open-Meteo ERA5 台北 1940 起；首跑近 30 日雨量常年 42%）、
+    P7 近兩週訊號軌跡（state.json 快照）。
+  * Incarnation：P6 今日月亮時間軸（放 P3 時最壞情況溢第 8 頁 → 移 P6）、P5 回溯改「通道變化」、
+    P7 本季長期主題（天王星 2026-04～2027-05 停 20 號閘門＝回溯表每天重複 20-34/20-57 的根因）。
+  * 各 Spec 新增 12-17 章節；JSON digest 只增欄位（schema 不變；Incarnation 仍無日記文字）。
+

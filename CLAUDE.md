@@ -26,6 +26,7 @@ in_progress/綠燈 run 則 API dispatch 補跑——dispatch 不排隊）產出�
 - **2026-11-30 更名**：`TWStock_Intelligence`→`Investigation_Intelligence`、
   `GlobalInnovation_Intelligence`→`Innovation_Intelligence`；report_id、`data/` 路徑、
   Drive 子資料夾、類別名**刻意不改**（改了斷歷史）。
+- **2026-12-17 3I 強化**（詳見 HISTORY 與各 Spec 12-17 章節）：Investigation 新增籌碼庫 `data/twstock/chips.json`（每日補最近 40 交易日、融資晚公布會後補）；Innovation 來源 20→**21**（台灣長期氣候）、海溫多一輪重試；Incarnation 月亮時間軸在 P6、長期主題在 P7。三份仍 7 頁，各有最壞情況版面測試。
 - 目前處於**觀察驗收期**（見下節）——沒有異常就不要主動改版。
 
 ## 常用指令
