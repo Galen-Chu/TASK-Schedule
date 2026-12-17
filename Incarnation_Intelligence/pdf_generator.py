@@ -372,6 +372,50 @@ def _page_transit(story, data, date_str, s):
         + "月亮約每半天換一個閘門，是一天裡變化最快的背景。", s["cell"])], PLUM_TINT, ACCENT))
 
 
+def _moon_block(story, data, s):
+    tl = data.get("moon_timeline") or []
+    if tl:
+        story.append(_P("<b>【今日月亮時間軸】</b>月亮每 9–12 小時換一個閘門——一天之中，外界音量在什麼時候改變", s["h1"]))
+        story.append(_moon_bar(tl))
+        rows = [_th(("時段", "月亮閘門", "所在中心", "對你的意義"), s)]
+        for sg in tl:
+            if sg["end_min"] - sg["start_min"] < 20:
+                continue
+            means = []
+            if sg["completes"]:
+                means.append("暫時接通 " + "、".join(_ch_short(c) for c in sg["completes"]))
+            if sg["open_center"]:
+                means.append(f"放大空白的 {C.CENTERS[sg['center']]['zh']}——{C.CENTER_REMINDER[sg['center']]}")
+            if sg["touch"]:
+                means.append("喚醒你本命的同一閘門")
+            rows.append([_P(f"{sg['from']}–{sg['to']}", s["cell_c"]), _P(f"<b>{C.gate_term(sg['gate'])}</b>", s["cell"]),
+                         _P(C.center_term(sg["center"]), s["cell"]), _P("；".join(means) or "背景氛圍，不特別牽動你", s["cell"])])
+        story.append(_table(rows, [70, 150, 100, T.PRINTABLE_WIDTH - 320], s))
+        story.append(Spacer(1, 8))
+
+
+def _moon_bar(tl, height=34):
+    W = T.PRINTABLE_WIDTH
+    d = Drawing(W, height)
+    left, pw = 4, W - 8
+    for sg in tl:
+        x0 = left + sg["start_min"] / 1440 * pw
+        x1 = left + sg["end_min"] / 1440 * pw
+        fill = T.TEAL if sg["completes"] else (TEAL_TINT if sg["open_center"] else colors.HexColor("#ECEAE4"))
+        d.add(Rect(x0, 12, max(0.5, x1 - x0 - 1), 14, fillColor=fill, strokeColor=None))
+        if x1 - x0 > 22:
+            d.add(String((x0 + x1) / 2, 16, str(sg["gate"]), fontName=FONT_CJK, fontSize=7,
+                         fillColor=T.WHITE if sg["completes"] else T.INK, textAnchor="middle"))
+    for h in range(0, 25, 3):
+        x = left + h / 24 * pw
+        d.add(Line(x, 10, x, 12, strokeColor=T.TEXT_MUTED, strokeWidth=0.5))
+        d.add(String(x, 1, f"{h:02d}", fontName=FONT_CJK, fontSize=6.3, fillColor=T.TEXT_MUTED,
+                     textAnchor="middle"))
+    d.add(String(W - 4, 28, "深青＝暫時接通通道・淺青＝放大空白中心・灰＝背景", fontName=FONT_CJK, fontSize=6.3,
+                 fillColor=T.TEXT_MUTED, textAnchor="end"))
+    return d
+
+
 def _page_body(story, data, date_str, s):
     story.append(PageBreak())
     natal, today = data["natal"], data["today"]
@@ -459,6 +503,14 @@ def _journal_cell(day):
     return "<br/>".join(parts)
 
 
+def _diff_cell(d):
+    new = ["+" + f"{a}-{b}" for a, b in d.get("new_ch", [])]
+    ended = ["−" + f"{a}-{b}" for a, b in d.get("ended_ch", [])]
+    if not new and not ended:
+        return "延續前日"
+    return "　".join(new + ended)
+
+
 def _page_retro(story, data, date_str, s):
     story.append(PageBreak())
     natal = data["natal"]
@@ -466,15 +518,20 @@ def _page_retro(story, data, date_str, s):
             "流日走過哪裡、哪些天你特別容易被外界放大；日記來自 Obsidian_Journal（life／dreams）",
             date_str, s)
     journal = data.get("journal") or {}
-    rows = [_th(("日期", "流日太陽", "月亮", "被放大的空白中心", "暫時接通的通道", "日記"), s)]
+    rows = [_th(("日期", "流日太陽", "月亮", "被放大的空白中心", "通道變化（較前日）", "日記"), s)]
     for d in data["retro"]:
         rows.append([_P(d["date"][5:], s["cell_c"]),
                      _P(f"<b>{d['sun'][0]}.{d['sun'][1]}</b> {C.GATES[d['sun'][0]][1]}", s["cell"]),
                      _P(f"{d['moon'][0]} {C.GATES[d['moon'][0]][1]}", s["cell"]),
                      _P("、".join(C.CENTERS[c]["zh"] for c in d["conditioned"]) or "—", s["cell"]),
-                     _P("、".join(f"{a}-{b}" for a, b in d["completed"]) or "—", s["cell"]),
+                     _P(_diff_cell(d), s["cell"]),
                      _P(_journal_cell(journal.get(d["date"])), s["cell"])])
     story.append(_table(rows, [44, 96, 72, 110, 110, T.PRINTABLE_WIDTH - 432], s))
+    steady = sorted({tuple(c) for d in data["retro"] for c in d.get("steady_ch", [])
+                     if all(tuple(c) in {tuple(x) for x in dd["completed"]} for dd in data["retro"])})
+    if steady:
+        story.append(_P("整週都接通的背景通道（慢行星造成，詳見 P7 長期主題）："
+                        + "、".join(_ch_short(c) for c in steady), s["note"]))
     story.append(Spacer(1, 8))
 
     freq = data.get("retro_conditioned_freq") or {}
@@ -542,8 +599,9 @@ def _plan_hint(d, natal, shift_dates):
 def _page_plan(story, data, date_str, s):
     story.append(PageBreak())
     natal = data["natal"]
-    _header(story, "生成計劃：未來 7 日",
+    _header(story, "生成計劃：今天與未來 7 日",
             "預先知道流日的天氣，是為了不被它推著走——不是替你排行程", date_str, s)
+    _moon_block(story, data, s)
     shifts = data.get("sun_shifts") or []
     if shifts:
         for sh in shifts:
@@ -601,7 +659,28 @@ def _page_plan(story, data, date_str, s):
 def _page_method(story, data, date_str, s):
     story.append(PageBreak())
     natal = data["natal"]
-    _header(story, "方法論・用語・隱私", "這份報告怎麼算、怎麼寫、怎麼保護你的日記", date_str, s)
+    _header(story, "長期主題・方法論", "比每日流日更慢的背景，以及這份報告怎麼算、怎麼寫、怎麼保護你的日記",
+            date_str, s)
+    themes = data.get("slow_themes") or []
+    if themes:
+        story.append(_P("<b>【本季長期主題】慢行星停留在哪裡、對你的長期作用</b>", s["h1"]))
+        rows = [_th(("星體", "閘門", "停留期間", "與你的關係"), s)]
+        for th in themes:
+            rel = []
+            if th["completes"]:
+                rel.append("長期接通 " + "、".join(_ch_short(c) for c in th["completes"]))
+            if th["touch"]:
+                rel.append("長期喚醒你本命的同一閘門")
+            if th["open_center"]:
+                rel.append(f"長期放大空白的 {C.CENTERS[th['center']]['zh']}")
+            span = (f"{th['since']:%Y-%m-%d}" if th["since"] else "更早") + " ～ " + \
+                   (f"{th['until']:%Y-%m-%d}" if th["until"] else "數年後")
+            rows.append([_P(C.BODY_ZH[th["body"]], s["cell_c"]), _P(f"<b>{C.gate_term(th['gate'])}</b>", s["cell"]),
+                         _P(span, s["cell_c"]), _P("；".join(rel) or "集體背景，不直接牽動你的本命", s["cell"])])
+        story.append(_table(rows, [56, 160, 130, T.PRINTABLE_WIDTH - 346], s))
+        story.append(_P("慢行星在同一閘門停留數週到數年，是「這一季、這幾年」的背景；被長期接通的通道會讓那份能量"
+                        "暫時像本命一樣穩定可用——用得上就用，期滿就回到你本來的樣子。", s["note"]))
+        story.append(Spacer(1, 6))
     rows = [_th(("項目", "說明"), s)]
     for k, v in [
         ("星曆", "Swiss Ephemeris（pyswisseph）真實黃經；13 星體：太陽、地球、南北交點（真交點）、月亮、水金火木土天海冥。"),
@@ -625,20 +704,9 @@ def _page_method(story, data, date_str, s):
     a = C.AUTHORITIES[natal["authority"]]
     g = natal["cross"]["gates"]
     p, d = natal["personality"], natal["design"]
-    story.append(_P("<b>【本命驗證】已與官方人類圖對照：26 個啟動點全部一致（2026-11-29）</b>", s["h1"]))
-    rows = [_th(("項目", "本報告計算結果"), s)]
-    for k, v in [
-        ("類型／權威", f"{C.term(t['en'], t['zh'])}／{C.term(a['en'], a['zh'])}"),
-        ("人生角色／定義", f"{natal['profile'][0]}/{natal['profile'][1]}／{C.term(*C.DEFINITIONS[natal['definition']])}"),
-        ("輪迴交叉", f"{C.term(*C.CROSS_ANGLES[natal['cross']['angle']][:2])}　{g[0]}/{g[1]} | {g[2]}/{g[3]}（名稱以官方圖為準）"),
-        ("有定義中心", _centers_text(natal["centers"])),
-        ("本命通道", "、".join(_ch_short(c) for c in natal["channels"]) or "—"),
-        ("南北交點", f"個性 {p['north_node']['gate']}.{p['north_node']['line']}／{p['south_node']['gate']}.{p['south_node']['line']}　"
-                     f"設計 {d['north_node']['gate']}.{d['north_node']['line']}／{d['south_node']['gate']}.{d['south_node']['line']}"
-                     "（真交點；平均交點會偏差一爻，已以官方圖確認）"),
-    ]:
-        rows.append([_P(f"<b>{k}</b>", s["cell"]), _P(v, s["cell"])])
-    story.append(_table(rows, [90, T.PRINTABLE_WIDTH - 90], s))
+    story.append(_P(f"<b>本命驗證</b>：已與官方人類圖對照，26 個啟動點全部一致（2026-11-29）——"
+                    f"{C.term(t['en'], t['zh'])}／{C.term(a['en'], a['zh'])}／"
+                    f"{natal['profile'][0]}/{natal['profile'][1]}／{g[0]}/{g[1]} | {g[2]}/{g[3]}；交點採真交點。", s["note"]))
     story.append(Spacer(1, 8))
     story.append(_P("未來：Gemini 額度恢復後，可加上 AI 依「流日 × 本命 × 日記」撰寫的每日敘事；"
                     "目前全部內容由規則與自寫內容庫產生，每天穩定、可重現。", s["note"]))

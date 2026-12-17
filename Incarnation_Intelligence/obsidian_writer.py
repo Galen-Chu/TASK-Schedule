@@ -45,6 +45,12 @@ def build_digest(data, date_str):
         "sun_shifts": data["sun_shifts"],
         "retro_conditioned_freq": data["retro_conditioned_freq"],
         "journal_days": len(data.get("journal") or {}),       # count only, no text
+        # additive (2026-12-17): chart facts only — still no journal text
+        "moon_timeline": [{k: sg[k] for k in ("from", "to", "gate", "center", "open_center", "touch")}
+                          | {"completes": [list(c) for c in sg["completes"]]} for sg in data.get("moon_timeline") or []],
+        "slow_themes": [{"body": t["body"], "gate": t["gate"], "since": str(t["since"]), "until": str(t["until"]),
+                         "completes": [list(c) for c in t["completes"]], "touch": t["touch"]}
+                        for t in data.get("slow_themes") or []],
     }
 
 

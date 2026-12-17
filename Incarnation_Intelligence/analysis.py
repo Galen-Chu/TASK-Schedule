@@ -61,12 +61,76 @@ def sun_gate_period(moment_utc):
     return gate, to_dt(edge(-0.25)), to_dt(edge(0.25))
 
 
+def moon_timeline(natal, day, step_min=10):
+    """今日（台北 00:00–24:00）月亮經過的閘門分段，各段對本命的意義."""
+    from core.data.divination import hd_gate_line
+    start = datetime.datetime(day.year, day.month, day.day) - datetime.timedelta(hours=8)   # 00:00 +08
+    n_gates, n_ch = set(natal["gates"]), {tuple(c) for c in natal["channels"]}
+    segs = []
+    for k in range(0, 24 * 60 + 1, step_min):
+        t = start + datetime.timedelta(minutes=k)
+        g = hd_gate_line(H._lon(H.julday(t), "moon"))[0]
+        if segs and segs[-1]["gate"] == g:
+            segs[-1]["end"] = k
+            continue
+        if segs:
+            segs[-1]["end"] = k
+        segs.append({"gate": g, "start": k, "end": k})
+    out = []
+    for sg in segs:
+        g = sg["gate"]
+        c = H.GATE_CENTER[g]
+        comp = [ch for ch in H.CHANNELS if g in ch and ch not in n_ch
+                and (ch[1] if ch[0] == g else ch[0]) in n_gates]
+        out.append({"gate": g, "center": c, "from": f"{sg['start'] // 60:02d}:{sg['start'] % 60:02d}",
+                    "to": "24:00" if sg["end"] >= 1440 else f"{sg['end'] // 60:02d}:{sg['end'] % 60:02d}",
+                    "start_min": sg["start"], "end_min": min(sg["end"], 1440),
+                    "open_center": c in natal["open_centers"], "touch": g in n_gates, "completes": comp})
+    return out
+
+
+SLOW_BODIES = ["north_node", "south_node", "jupiter", "saturn", "uranus", "neptune", "pluto"]
+
+
+def slow_themes(natal, day, horizon=1500):
+    """慢行星（交點與木土天海冥）目前所在閘門、停留期間，以及對本命的長期作用."""
+    from core.data.divination import hd_gate_line
+    jd0 = H.julday(_noon_utc(day))
+    n_gates, n_ch = set(natal["gates"]), {tuple(c) for c in natal["channels"]}
+
+    def gate_at(jd, b):
+        return hd_gate_line(H._lon(jd, b))[0]
+
+    def edge(b, g, step):
+        k = 0
+        while abs(k) < horizon and gate_at(jd0 + k + step, b) == g:
+            k += step
+        if abs(k) >= horizon:
+            return None
+        return day + datetime.timedelta(days=k)
+    out = []
+    for b in SLOW_BODIES:
+        g = gate_at(jd0, b)
+        step = 1 if b in ("north_node", "south_node", "jupiter", "saturn") else 3
+        c = H.GATE_CENTER[g]
+        comp = [ch for ch in H.CHANNELS if g in ch and ch not in n_ch
+                and (ch[1] if ch[0] == g else ch[0]) in n_gates]
+        out.append({"body": b, "gate": g, "center": c, "since": edge(b, g, -step), "until": edge(b, g, step),
+                    "touch": g in n_gates, "completes": comp, "open_center": c in natal["open_centers"]})
+    return out
+
+
 def build(date_str, birth_utc, journal_root=None):
     day = datetime.date.fromisoformat(date_str)
     natal = H.natal_chart(birth_utc)
     noon = _noon_utc(day)
     today = H.overlay(natal, H.transit(noon))
-    retro = [_day(natal, day - datetime.timedelta(days=k)) for k in range(RETRO_DAYS, 0, -1)]
+    retro = [_day(natal, day - datetime.timedelta(days=k)) for k in range(RETRO_DAYS + 1, 0, -1)]
+    for prev, cur in zip(retro, retro[1:]):          # channel diffs vs the day before
+        cur["new_ch"] = [c for c in cur["completed"] if c not in prev["completed"]]
+        cur["ended_ch"] = [c for c in prev["completed"] if c not in cur["completed"]]
+        cur["steady_ch"] = [c for c in cur["completed"] if c in prev["completed"]]
+    retro = retro[1:]
     plan = [_day(natal, day + datetime.timedelta(days=k)) for k in range(1, PLAN_DAYS + 1)]
 
     gate, entered, leaves = sun_gate_period(noon)
@@ -92,5 +156,7 @@ def build(date_str, birth_utc, journal_root=None):
         "sun_shifts": shifts,
         "retro_conditioned_freq": dict(freq.most_common()),
         "journal": journal,
+        "moon_timeline": moon_timeline(natal, day),
+        "slow_themes": slow_themes(natal, day),
         "journal_connected": J.journal_dir() is not None if journal_root is None else True,
     }

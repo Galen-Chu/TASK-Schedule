@@ -76,6 +76,19 @@ def test_galen_natal_chart():
     assert set(c["channels"]) == {(7, 31), (24, 61), (34, 57)}
 
 
+def test_moon_timeline_covers_the_whole_day_and_slow_themes_window():
+    from Incarnation_Intelligence.analysis import moon_timeline, slow_themes
+    natal = H.natal_chart(datetime.datetime(1995, 4, 15, 4, 52))
+    tl = moon_timeline(natal, datetime.date(2026, 12, 17))
+    assert tl[0]["from"] == "00:00" and tl[-1]["to"] == "24:00"
+    assert all(a["to"] == b["from"] for a, b in zip(tl, tl[1:]))
+    assert [s["gate"] for s in tl] == [22, 36, 25]
+    th = {t["body"]: t for t in slow_themes(natal, datetime.date(2026, 12, 17))}
+    # Uranus sits in gate 20 for a year → the "every day the same" 20-34 / 20-57 of the old retro table
+    assert th["uranus"]["gate"] == 20 and {tuple(c) for c in th["uranus"]["completes"]} == {(20, 34), (20, 57)}
+    assert th["uranus"]["since"] < datetime.date(2026, 12, 17) < th["uranus"]["until"]
+
+
 def test_overlay_classifies_completed_and_collective():
     natal = {"gates": [34], "channels": [], "open_centers": ["throat", "sacral"]}
     tr = {"a": {"gate": 20}, "b": {"gate": 12}, "c": {"gate": 22}}
