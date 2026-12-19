@@ -255,8 +255,11 @@ jobs:
       # TWSE serves one day per call) must persist across the ephemeral
       # runner, so the scheduled run commits them back to the repo.
       # data/** is NOT in the push paths-filter, so this commit won't re-trigger.
+      # !cancelled(): the data stores are valid even when a later check fails —
+      # 2026-12-19 an 8-page PDF failed "Show generated files" and the day's
+      # corpus / twstock / chips / innovation snapshot were never committed.
       - name: Accumulate retrieval corpus
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

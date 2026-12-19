@@ -35,8 +35,10 @@ if _REPO not in sys.path:
 
 from core.scheduler_base import today_str  # noqa: E402  (Taipei-aware)
 
+# Daily Reports runs ONLY: the repo-wide /actions/runs list also holds the
+# Report Watchdog's own green runs, which counted as "covered" (12-17..12-19).
 _RUNS_URL = ("https://api.github.com/repos/Galen-Chu/TASK-Schedule/"
-             "actions/runs?per_page=15")
+             "actions/workflows/daily_reports.yml/runs?per_page=20")
 _DISPATCH_URL = ("https://api.github.com/repos/Galen-Chu/TASK-Schedule/"
                  "actions/workflows/daily_reports.yml/dispatches")
 
@@ -92,7 +94,10 @@ def main():
     taipei_now = dt.datetime.now(dt.timezone(dt.timedelta(hours=8)))
     taipei_midnight = taipei_now.replace(hour=0, minute=0, second=0,
                                          microsecond=0)
-    cutoff_utc = taipei_midnight - dt.timedelta(hours=8)
+    # taipei_midnight is already tz-aware (+08:00); converting is enough. The old
+    # extra "- 8h" moved the cutoff to 16:00 Taipei the day before, so the
+    # previous evening's runs counted as today's coverage.
+    cutoff_utc = taipei_midnight.astimezone(dt.timezone.utc)
 
     try:
         token = _token()
