@@ -294,4 +294,15 @@
   * Incarnation：P6 今日月亮時間軸（放 P3 時最壞情況溢第 8 頁 → 移 P6）、P5 回溯改「通道變化」、
     P7 本季長期主題（天王星 2026-04～2027-05 停 20 號閘門＝回溯表每天重複 20-34/20-57 的根因）。
   * 各 Spec 新增 12-17 章節；JSON digest 只增欄位（schema 不變；Incarnation 仍無日記文字）。
+- 2026-12-19（**排程紅燈：Incarnation 8 頁＋watchdog 誤判，未補跑**）：
+  * 主因：12-17 改版後 P6（生成計劃）在 12-19 溢出——當天月亮 4 段＋7 日內兩次太陽換閘＋計畫表「暫時接通」
+    每列列滿 7 條通道換三行。12-17 只挑幾個手選極端日壓測，**沒有全期間掃描**＝驗證缺口。
+    修：計畫表改「通道變化（較前日）」、月亮表中心只列中文、換閘合併一框、欄寬重配 → **730 天全掃 0 溢頁、P6 最高 92%**；
+    `test_known_tight_days_stay_seven_pages` 釘住 12-19／12-30。
+  * 連帶：「Show generated files」失敗讓 Accumulate 被跳過（當日 corpus/twstock/chips/state 未 commit；資料庫可自癒）→
+    Accumulate 改 `!cancelled()`。
+  * watchdog 兩個 bug（12-17 起每天誤判「已覆蓋」）：查 `actions/runs`（全 repo，把 Report Watchdog 自己的綠燈算進去）
+    →改 `workflows/daily_reports.yml/runs`；`taipei_midnight - 8h` 對已帶 +08:00 的時間重複換算（截止點提早到前日 16:00）
+    →改 `astimezone(utc)`。dry-run 驗證：12-19 判定 NOT covered。
+  * 教訓：**可變內容的版面要全期間掃描**（`/tmp` 掃描腳本：逐日 build+render，報溢頁與最大填滿率）。
 
