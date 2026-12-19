@@ -389,7 +389,7 @@ def _moon_block(story, data, s):
             if sg["touch"]:
                 means.append("喚醒你本命的同一閘門")
             rows.append([_P(f"{sg['from']}–{sg['to']}", s["cell_c"]), _P(f"<b>{C.gate_term(sg['gate'])}</b>", s["cell"]),
-                         _P(C.center_term(sg["center"]), s["cell"]), _P("；".join(means) or "背景氛圍，不特別牽動你", s["cell"])])
+                         _P(C.CENTERS[sg["center"]]["zh"], s["cell"]), _P("；".join(means) or "背景氛圍，不特別牽動你", s["cell"])])
         story.append(_table(rows, [70, 150, 100, T.PRINTABLE_WIDTH - 320], s))
         story.append(Spacer(1, 8))
 
@@ -604,27 +604,26 @@ def _page_plan(story, data, date_str, s):
     _moon_block(story, data, s)
     shifts = data.get("sun_shifts") or []
     if shifts:
-        for sh in shifts:
-            g = sh["gate"]
-            story.append(_box([_P(
-                f"<b>{sh['date']} 流日太陽換入 {C.gate_term(g)}</b>　「{C.GATES[g][2]}」", s["lead"])],
-                PLUM_TINT, ACCENT))
-            story.append(Spacer(1, 4))
+        # one box for all shifts (two banners + spacers cost ~25 pt; 2026-12-19 overflow)
+        story.append(_box([_P(f"<b>{sh['date'][5:]} 流日太陽換入 {C.gate_term(sh['gate'])}</b>　"
+                              f"「{C.GATES[sh['gate']][2]}」", s["cell"]) for sh in shifts], PLUM_TINT, ACCENT))
+        story.append(Spacer(1, 4))
     else:
         sp = data["sun_period"]
         story.append(_box([_P(f"未來 7 天流日太陽都在 {C.gate_term(sp['gate'])}（至 {sp['leaves']}）。",
                               s["lead"])], PLUM_TINT, ACCENT))
     story.append(Spacer(1, 6))
     shift_dates = {x["date"] for x in shifts}
-    rows = [_th(("日期", "流日太陽", "月亮", "可能被放大", "暫時接通", "這一天的意象"), s)]
+    rows = [_th(("日期", "流日太陽", "月亮", "可能被放大", "通道變化（較前日）", "這一天的意象"), s)]
     for d in data["plan"]:
         rows.append([_P(d["date"][5:], s["cell_c"]),
                      _P(f"<b>{d['sun'][0]}.{d['sun'][1]}</b> {C.GATES[d['sun'][0]][1]}", s["cell"]),
                      _P(f"{d['moon'][0]} {C.GATES[d['moon'][0]][1]}", s["cell"]),
                      _P("、".join(C.CENTERS[c]["zh"] for c in d["conditioned"]) or "—", s["cell"]),
-                     _P("、".join(f"{a}-{b}" for a, b in d["completed"]) or "—", s["cell"]),
+                     _P(_diff_cell(d), s["cell"]),
                      _P(_plan_hint(d, natal, shift_dates), s["cell"])])
-    story.append(_table(rows, [44, 92, 70, 84, 104, T.PRINTABLE_WIDTH - 394], s))
+    # 可能被放大 sized for three centres on one line (2 lines × 7 rows spilled P6, 2026-12-19)
+    story.append(_table(rows, [40, 82, 62, 130, 92, T.PRINTABLE_WIDTH - 406], s))
     story.append(Spacer(1, 8))
 
     t = C.TYPES[natal["type"]]

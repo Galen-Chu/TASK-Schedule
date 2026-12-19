@@ -194,3 +194,19 @@ def test_worst_case_layout_stays_seven_pages(tmp_path, monkeypatch):
     pdf = IncarnationReportScheduler(output_dir=tempfile.mkdtemp(), date_str="2026-12-21").run()
     pages = len(re.findall(rb"/Type\s*/Page[^s]", open(pdf, "rb").read()))
     assert pages == 7
+
+
+@pytest.mark.parametrize("day", ["2026-12-19", "2026-12-30"])
+def test_known_tight_days_stay_seven_pages(day, tmp_path, monkeypatch):
+    """2026-12-19 CI failure: 4 moon segments + two sun-gate shifts + 7-channel
+    plan rows spilled P6 onto an 8th page. 12-30 was the next-tightest day."""
+    from core import fonts
+    try:
+        fonts.ensure_fonts()
+    except RuntimeError as exc:
+        pytest.skip(f"no CJK font: {exc}")
+    monkeypatch.setenv("JOURNAL_DIR", str(tmp_path))
+    from Incarnation_Intelligence.cloud_daily_incarnation_report_scheduler import IncarnationReportScheduler
+    pdf = IncarnationReportScheduler(output_dir=str(tmp_path / "o"), date_str=day).run()
+    assert len(re.findall(rb"/Type\s*/Page[^s]", open(pdf, "rb").read())) == 7
+

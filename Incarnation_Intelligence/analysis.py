@@ -132,6 +132,13 @@ def build(date_str, birth_utc, journal_root=None):
         cur["steady_ch"] = [c for c in cur["completed"] if c in prev["completed"]]
     retro = retro[1:]
     plan = [_day(natal, day + datetime.timedelta(days=k)) for k in range(1, PLAN_DAYS + 1)]
+    # plan rows carry day-over-day channel diffs too (first row vs today) — a full
+    # channel list wrapped to 3 lines per row and spilled P6 onto an 8th page (2026-12-19)
+    prev_c = today["completed_channels"]
+    for cur in plan:
+        cur["new_ch"] = [c for c in cur["completed"] if c not in prev_c]
+        cur["ended_ch"] = [c for c in prev_c if c not in cur["completed"]]
+        prev_c = cur["completed"]
 
     gate, entered, leaves = sun_gate_period(noon)
     tz8 = datetime.timedelta(hours=8)
