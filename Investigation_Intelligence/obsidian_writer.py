@@ -77,6 +77,10 @@ def build_digest(data, date_str):
     }
 
 
+def _fmt(val, suffix="", default="待補"):
+    return default if val is None else f"{val}{suffix}"
+
+
 def _md(data, date_str):
     d = data or {}
     m = d.get("market") or {}
@@ -101,11 +105,11 @@ def _md(data, date_str):
         "",
         f"> {icon} **今日評估：{headline}**（資料截至 {d.get('as_of') or '—'} 收盤）",
         "",
-        f"- 加權指數 {now.get('close')}（日 {now.get('chg_pct')}%｜20 日 {now.get('ret20')}%）",
+        f"- 加權指數 {_fmt(now.get('close'))}（日 {_fmt(now.get('chg_pct'), '%')}｜20 日 {_fmt(now.get('ret20'), '%')}）",
         f"- 趨勢：**{t['label']}**（六項投票 {t['total']:+d}/6）" if t else "- 趨勢：待補",
         (f"- KD：{tm['k']:.0f}/{tm['d']:.0f}（{tm['zone_label']}）" if tm else "- KD：待補"),
-        f"- 均線：{m.get('ma_arr', '待補')}｜MACD：{m.get('macd_state', '待補')}",
-        f"- 成交金額 {now.get('turnover')} 億（量比 {now.get('vol_ratio')}x）",
+        f"- 均線：{m.get('ma_arr') or '待補'}｜MACD：{m.get('macd_state') or '待補'}",
+        f"- 成交金額 {_fmt(now.get('turnover'), ' 億')}（量比 {_fmt(now.get('vol_ratio'), 'x')}）",
         f"- 類股分布：多頭 {b.get('bull', 0)}／盤整 {b.get('range', 0)}／空頭 {b.get('bear', 0)}",
         "",
     ]
@@ -118,7 +122,7 @@ def _md(data, date_str):
             if not x:
                 continue
             tr = x.get("trend")
-            lines.append(f"| {n} | {x.get('ret20')} | {x.get('ma_arr')} | {x.get('macd_state')} | "
+            lines.append(f"| {n} | {_fmt(x.get('ret20'))} | {x.get('ma_arr') or '待補'} | {x.get('macd_state') or '待補'} | "
                          f"{(tr['label'] + ' ' + format(tr['total'], '+d')) if tr else '待補'} | "
                          f"{(x.get('entry') or ('', '待補'))[1]} |")
         lines.append("")

@@ -230,8 +230,10 @@ class FinancialReportScheduler(BaseReportScheduler):
         tyc = fetch_treasury_yields() or {}
         if "10y" in tyc:
             data["treasury_10y"] = tyc["10y"]
+            data["_live_keys"] = sorted(set(data["_live_keys"]) | {"treasury_10y"})
         if "2y" in tyc:
             data["treasury_2y"] = tyc["2y"]
+            data["_live_keys"] = sorted(set(data["_live_keys"]) | {"treasury_2y"})
         for k in ("2y_prev", "10y_prev", "spread_prev"):
             if tyc.get(k) is not None:
                 data[f"treasury_{k}"] = tyc[k]

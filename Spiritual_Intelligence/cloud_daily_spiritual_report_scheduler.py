@@ -116,7 +116,9 @@ class SpiritualReportScheduler(BaseReportScheduler):
         try:
             from core.data import natal as _natal
             dm = (_natal.natal_bazi() or {}).get("day_master")
-            data["motto_keywords"] = divination.motto_keywords(self.date_str, day_master=dm)
+            natal_cmd = (_natal.natal_ziwei() or {}).get("cmd_branch")
+            data["motto_keywords"] = divination.motto_keywords(
+                self.date_str, day_master=dm, natal_cmd_branch=natal_cmd)
             data["natal_section"] = _natal.build_natal_section(self.date_str)
             data["transitions"] = divination.transitions(self.date_str)
         except Exception as exc:  # noqa: BLE001
@@ -131,11 +133,13 @@ class SpiritualReportScheduler(BaseReportScheduler):
             from Spiritual_Intelligence.systems_data import SYSTEMS_CONFIG
             from core.data import natal as _natal
             dm = (_natal.natal_bazi() or {}).get("day_master")
+            natal_cmd = (_natal.natal_ziwei() or {}).get("cmd_branch")
             classics = {}
             systems = (data or {}).get("systems") or {}
             for cfg in SYSTEMS_CONFIG:
                 sid = cfg["id"]
-                line = divination.daily_classic(self.date_str, sid, day_master=dm)
+                line = divination.daily_classic(
+                    self.date_str, sid, day_master=dm, natal_cmd_branch=natal_cmd)
                 if llm.is_available():
                     spot = strip_html(
                         (systems.get(sid) or {}).get("spotlight", cfg["spotlight"]))

@@ -82,21 +82,69 @@ def _briefing_md(data):
     return f"\n> [!tip] 🧭 今日情報摘要（跨域關聯）\n{body}\n\n"
 
 
+_LIGHT_ICON = {"buy": "🟢", "hold": "🟡", "sell": "🔴", "neutral": "⚪"}
+_LIGHT_RISK = {"buy": "低至中", "hold": "中等", "sell": "偏高", "neutral": "待補"}
+
+
+def _verdicts(data):
+    try:
+        from Financial_Intelligence.pdf_generator import _market_verdicts
+        return _market_verdicts(data or {})
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _fmt_row(verdicts, key):
+    v = verdicts.get(key)
+    if not v:
+        return "待補", "⚪ 數據待補", "數據待補"
+    _, light, headline, reason = v
+    return _LIGHT_RISK.get(light, "中等"), f"{_LIGHT_ICON.get(light, '⚪')} {headline}", reason
+
+
 def build_note_content(data, date_str):
+    data = data or {}
     twm = _g(data, "tw_margin_balance", None)
     vix = _g(data, "vix", None)
     spread = _g(data, "spread_10y2y", None)
     dxy = _g(data, "dxy", None)
-    score = _g(data, "signal_score", 72)
-    rating = _g(data, "signal_rating", "🟢 偏多進場 / 尋找超跌加碼點")
+    score = _g(data, "signal_score", 50)
+    rating = _g(data, "signal_rating", "🟡 中性觀望 / 等待訊號確認")
+    live_keys = set(data.get("_live_keys") or [])
+    src = str(data.get("_source") or "")
+    has_live = bool(live_keys or src)
     # Verdict inputs arrive as None when their live fetch failed — frontmatter
     # keeps a YAML null and the body shows 待補 instead of the stale sample.
     twm_d = f"{twm/10000:.1f} 萬張" if twm is not None else "待補"
+    twm_tag = ("TWSE MI_MARGN 即時加總" if (twm is not None and ("TWSE" in src or not src))
+               else ("數據待補" if twm is None else "離線樣本"))
+    if twm is not None and not src and not live_keys and data.get("tw_margin_balance") == 8970000:
+        twm_tag = "離線樣本"
     vix_d = f"{vix}" if vix is not None else "待補"
     spread_d = (f"{'+' if spread >= 0 else ''}{spread}%" if spread is not None else "待補")
     dxy_d = f"{dxy}" if dxy is not None else "待補"
-    us_note = ("恐慌指數攀升至買點，科技巨頭區間築底" if vix is not None
-               else "VIX 未取得，情緒訊號待補")
+
+    def _disp(key, default, fmt):
+        val = data.get(key)
+        if val is None:
+            return "待補"
+        s = fmt(val)
+        if has_live and key not in live_keys and not (key.startswith("treasury_") and "Treasury" in src):
+            return f"{s} (樣本)"
+        return s
+
+    t10_d = _disp("treasury_10y", 3.85, lambda x: f"{x}%")
+    twd_d = _disp("usdtwd", 32.15, lambda x: f"{x}")
+    gold_d = _disp("gold", 2450, lambda x: f"${x:,}")
+    btc_d = _disp("btc", 58500, lambda x: f"${x:,}")
+
+    verdicts = _verdicts(data)
+    tw_risk, tw_sig, tw_obs = _fmt_row(verdicts, "tw")
+    us_risk, us_sig, us_obs = _fmt_row(verdicts, "us")
+    bd_risk, bd_sig, bd_obs = _fmt_row(verdicts, "bond")
+    fx_risk, fx_sig, fx_obs = _fmt_row(verdicts, "forex")
+    cm_risk, cm_sig, cm_obs = _fmt_row(verdicts, "cmdty")
+
     return f"""---
 title: "Financial Intelligence 每日投資趨勢 ({date_str})"
 date: {date_str}
@@ -116,7 +164,7 @@ signal_rating: "{rating}"
 > [!abstract] 核心決策與資產評級
 > **本日綜合評級**：`{rating}` (Signal Score: {score}/100)
 >
-> 台股全市場融資餘額 **{twm_d}**（TWSE MI_MARGN 即時加總），美股 VIX **{vix_d}**。量化模型綜合評估多數市場進入中長線高勝率分批佈局點。
+> 台股全市場融資餘額 **{twm_d}**（{twm_tag}），美股 VIX **{vix_d}**。各項燈號由量化規則依當日實測指標動態推導。
 {_briefing_md(data)}
 ---
 
@@ -126,11 +174,11 @@ signal_rating: "{rating}"
 
 | 市場類別 | 當前關鍵指標 | 風險評級 | 進出場訊號 | 短線趨勢與籌碼觀察 |
 | :--- | :--- | :--- | :--- | :--- |
-| **1. 台股市場** | 融資餘額 {twm_d} | 中等偏低 | 🟢 分批進場 | 融資洗盤完畢，台積電先進封裝支撐強 |
-| **2. 美股市場** | VIX {vix_d} | 中等 | 🟢 分批進場 | {us_note} |
-| **3. 全球債券** | 10Y {_g(data, "treasury_10y", 3.85)}% (利差 {spread_d}) | 低 | 🟢 鎖利加碼 | 倒掛結束，鎖定降息前高殖利率票息 |
-| **4. 外匯與美元** | DXY {dxy_d} / TWD {_g(data, "usdtwd", 32.15)} | 中等 | 🟡 觀望升值 | 美元高位震盪，亞幣匯率止跌回升 |
-| **5. 商品與加密** | 黃金 ${_g(data, "gold", 2450):,} / BTC ${_g(data, "btc", 58500):,} | 偏高 | 🟡 觀望布局 | 黃金避險高位震盪，BTC 槓桿清理完畢 |
+| **1. 台股市場** | 融資餘額 {twm_d} | {tw_risk} | {tw_sig} | {tw_obs} |
+| **2. 美股市場** | VIX {vix_d} | {us_risk} | {us_sig} | {us_obs} |
+| **3. 全球債券** | 10Y {t10_d} (利差 {spread_d}) | {bd_risk} | {bd_sig} | {bd_obs} |
+| **4. 外匯與美元** | DXY {dxy_d} / TWD {twd_d} | {fx_risk} | {fx_sig} | {fx_obs} |
+| **5. 商品與加密** | 黃金 {gold_d} / BTC {btc_d} | {cm_risk} | {cm_sig} | {cm_obs} |
 
 ---
 

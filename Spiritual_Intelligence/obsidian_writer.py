@@ -170,11 +170,12 @@ class ObsidianVaultWriter:
         digest; without it only the markdown notes are written (legacy
         standalone usage).
         """
-        detail_path = self.write_awareness_detail_note(date_str, system_data)
+        systems = system_data or (data or {}).get("_systems_rendered")
+        detail_path = self.write_awareness_detail_note(date_str, systems)
         wikilink = f"[[Awareness/Daily-Transit/{date_str}|{date_str} 覺察詳細報告]]"
         self.merge_into_daily_note(
             date_str,
-            summary_text or _summary_text((data or {}).get("_systems_rendered")),
+            summary_text or _summary_text(systems),
             wikilink)
         if data is not None:
             self.write_digest_note(date_str, data)
