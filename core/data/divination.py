@@ -295,18 +295,24 @@ def mei_hua_cast(year_zhi_idx, lunar_month, lunar_day, hour_zhi_idx):
 
 
 def iching_transit(date_str):
-    """Daily I-Ching hexagram — 正統梅花易數年月日時起卦（農曆）。"""
+    """Daily I-Ching hexagram — 正統梅花易數起卦（農曆年支、月、日＋日支）。
+
+    註：每日流日僅有日期、無占卜時辰（Solar.fromYmd 預設 00:00 恆為子時 1），
+    若直接取時支會導致下卦恆等於上卦+1、永遠鎖死在 8 卦。改以當日地支數
+    （1–12）作第四項，兼顧決定性與 64 卦完整覆蓋。
+    """
     s = _solar_from(date_str)
     if s is None:
         return None
     l = s.getLunar()
     year_zhi_idx = _BRANCHES.index(l.getYearZhi()) + 1
-    hour_zhi_idx = _BRANCHES.index(l.getTimeZhi()) + 1
-    u, low, moving = mei_hua_cast(year_zhi_idx, l.getMonth(), l.getDay(), hour_zhi_idx)
+    day_zhi = l.getDayZhi()
+    day_zhi_idx = _BRANCHES.index(day_zhi) + 1
+    u, low, moving = mei_hua_cast(year_zhi_idx, l.getMonth(), l.getDay(), day_zhi_idx)
     name = _hex_name_from_trigrams(u, low)
     spotlight = f"📍 當日得《{name}》・動爻 {moving}・年月日時起卦"
     summary = (f"主卦 {name}・上{_TRIGRAMS[u-1]}下{_TRIGRAMS[low-1]}｜動爻 {moving}"
-               f"｜起卦 {l.getMonth()}月{l.getDay()}日{hour_zhi_idx}時")
+               f"｜起卦 {l.getMonth()}月{l.getDay()}日・日支{day_zhi}({day_zhi_idx})")
     return {"spotlight": spotlight, "system_data_summary": summary}
 
 
@@ -324,7 +330,7 @@ _LIUYAO_POS = {
 }
 
 def liuyao_transit(date_str):
-    """易經六爻：以日干支起卦（干定上卦、支定下卦、干支和定動爻）。"""
+    """易經六爻：以日干支起卦（干定上卦、支定下卦、干支和＋農曆日定動爻）。"""
     if not _HAS_LUNAR:
         return None
     try:
@@ -336,7 +342,8 @@ def liuyao_transit(date_str):
         zhi_num = _BRANCHES.index(day_zhi) + 1               # 1-12
         upper_num = (gan_num % 8) or 8
         lower_num = (zhi_num % 8) or 8
-        moving_num = ((gan_num + zhi_num) % 6) or 6
+        # 60 甲子中天干與地支奇偶恆同，gan_num + zhi_num 恆為偶數；加入農曆日破除奇偶鎖定
+        moving_num = ((gan_num + zhi_num + lunar.getDay()) % 6) or 6
         upper, lower = _TRIGRAMS[upper_num - 1], _TRIGRAMS[lower_num - 1]
         hex_name = _hex_name_from_trigrams(upper_num, lower_num)
         yao_names = ["初", "二", "三", "四", "五", "上"]
@@ -473,8 +480,11 @@ def transitions(date_str):
                 m_prev = sp.getLunar().getMonthInGanZhi()
                 if m_now != m_prev:
                     try:
-                        jq = s.getLunar().getPrevJieQi()
-                        jieqi = jq.getName() if hasattr(jq, "getName") else str(jq)
+                        jieqi = s.getLunar().getJieQi()
+                        if not jieqi:
+                            y, m, d_num = (int(x) for x in str(date_str).split("-"))
+                            jq = Solar.fromYmdHms(y, m, d_num, 23, 59, 59).getLunar().getPrevJie()
+                            jieqi = jq.getName() if hasattr(jq, "getName") else str(jq)
                     except Exception:  # noqa: BLE001
                         jieqi = "節氣"
                     out.append(f"⚡ 今日轉換：交{jieqi}，月柱由{m_prev}轉{m_now}")
@@ -539,7 +549,7 @@ _CLASSIC_BY_TRIGRAM = {
 }
 
 
-def daily_classic(date_str, system_id=None, day_master=None):
+def daily_classic(date_str, system_id=None, day_master=None, natal_cmd_branch=None):
     """本日經典 fallback：大環境流日的白話註腳（≤100 字），每系統一則。
 
     2026-09-10 起 ``system_id`` 對七術各自的當日符號（與 motto_keywords
@@ -550,7 +560,8 @@ def daily_classic(date_str, system_id=None, day_master=None):
     """
     try:
         if system_id:
-            kw = (motto_keywords(date_str, day_master=day_master) or {}).get(system_id, "")
+            kw = (motto_keywords(date_str, day_master=day_master,
+                                 natal_cmd_branch=natal_cmd_branch) or {}).get(system_id, "")
             if kw:
                 if system_id == "SYS_TAROT":
                     # 牌位卡片的 kw 帶整句牌義（長文）——經典只取牌名為止
@@ -578,7 +589,7 @@ def daily_classic(date_str, system_id=None, day_master=None):
 
 
 # ---- 當日關鍵詞（motto 選擇器素材） ----------------------------------------
-def motto_keywords(date_str, day_master=None):
+def motto_keywords(date_str, day_master=None, natal_cmd_branch=None):
     """每系統一句「當日關鍵詞」——全部取自各系統的當日 live 計算（與 spotlight
     同源：pyswisseph 黃經 / lunar_python 干支農曆 / 日期 hash 塔羅），資料流
     單一可追溯，不引入外部資料。回傳 {system_id: keyword}。
@@ -601,18 +612,18 @@ def motto_keywords(date_str, day_master=None):
                 wu = _wuxing(l.getDayGan())
                 tg = ten_god(day_master, l.getDayGan()) if day_master else None
                 out["SYS_BAZI"] = (f"{day_gz}流日·{tg}日" if tg else f"{day_gz}流日·日干{wu}")
-                palace = zw_palace_for(l.getDayZhi())
+                palace = zw_palace_for(l.getDayZhi(), natal_cmd_branch)
                 luck, _, _, _ = _ZW_SI_HUA.get(l.getDayGan(), ("", "", "", ""))
                 out["SYS_ZW"] = f"流日命宮{palace}·{luck}"
                 u, low, moving = mei_hua_cast(
                     _BRANCHES.index(l.getYearZhi()) + 1, l.getMonth(), l.getDay(),
-                    _BRANCHES.index(l.getTimeZhi()) + 1)
+                    _BRANCHES.index(l.getDayZhi()) + 1)
                 out["SYS_ICHING"] = f"《{_hex_name_from_trigrams(u, low)}》動{moving}爻"
                 gan_num = "甲乙丙丁戊己庚辛壬癸".index(l.getDayGan()) + 1
                 zhi_num = _BRANCHES.index(l.getDayZhi()) + 1
                 un, ln = (gan_num % 8) or 8, (zhi_num % 8) or 8
                 out["SYS_LIUYAO"] = (f"《{_hex_name_from_trigrams(un, ln)}》"
-                                     f"第{(gan_num + zhi_num) % 6 or 6}爻動")
+                                     f"第{(gan_num + zhi_num + l.getDay()) % 6 or 6}爻動")
         to = tarot_transit(date_str)
         if to and to.get("cards"):
             now_card = to["cards"][1].split("：", 1)[-1].split("（")[0].strip()

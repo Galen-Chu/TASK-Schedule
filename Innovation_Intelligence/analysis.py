@@ -369,8 +369,8 @@ def snapshot(data):
                    "enso_phase": (data.get("enso") or {}).get("phase"),
                    "temp_break": str((t.get("break") or {}).get("date")),
                    "temp_above15": ((t.get("cross15") or {}).get("above"))},
-        "gdacs": {g["id"]: g["alert"] for g in data.get("gdacs") or []},
-        "quakes6": [q["id"] for q in data.get("quakes") or [] if q["mag"] >= 6],
+        "gdacs": ({g["id"]: g["alert"] for g in data["gdacs"]} if data.get("gdacs") is not None else None),
+        "quakes6": ([q["id"] for q in data["quakes"] if q["mag"] >= 6] if data.get("quakes") is not None else None),
         "volcano": [x["title"] for x in data.get("volcano") or []],
         "rivers": {k: r["status"] for k, r in (data.get("tw_rivers") or {}).items()},
         "alarms": {k: [r["policy"] for r in task["rows"] if r["alarm_recent"]]
@@ -394,24 +394,42 @@ def save_state(state):
         f.write("\n")
 
 
+def _last_valid_field(snaps, sorted_prev_dates, key):
+    """Return the most recent non-None value for ``key`` across prior snapshots.
+
+    Prevents a single-day source outage (stored as None) from resetting the
+    baseline to empty and re-reporting every ongoing alert as "new" next day.
+    """
+    for d in reversed(sorted_prev_dates):
+        val = snaps[d].get(key)
+        if val is not None:
+            return val
+    return None
+
+
 def diff_with_previous(data, state):
     """[(kind, text)] kind ∈ new | up | down | info."""
-    prev_dates = [d for d in state.get("snapshots", {}) if d < data["date"]]
+    snaps = state.get("snapshots") or {}
+    prev_dates = sorted(d for d in snaps if d < data["date"])
     if not prev_dates:
         return None, [("info", "首次執行：明天起，這裡會列出與前一日相比的新事件與變化。")]
-    pd = max(prev_dates)
-    prev, cur = state["snapshots"][pd], snapshot(data)
+    pd = prev_dates[-1]
+    prev, cur = snaps[pd], snapshot(data)
     out = []
-    for gid, alert in cur["gdacs"].items():
-        g = next(x for x in data["gdacs"] if x["id"] == gid)
-        label = f"{E.GDACS_TYPES[g['type']]}・{(g['country'] or g['name'])[:20]}"
-        if gid not in prev["gdacs"]:
-            out.append(("new", f"新增{'紅色' if alert == 'Red' else '橙色'}災害警報：{label}"))
-        elif prev["gdacs"][gid] == "Orange" and alert == "Red":
-            out.append(("up", f"警報升級為紅色：{label}"))
-    for q in data.get("quakes") or []:
-        if q["mag"] >= 6 and q["id"] not in prev["quakes6"]:
-            out.append(("new", f"新的 M{q['mag']} 地震：{q['place'][:40]}"))
+    prev_gdacs = _last_valid_field(snaps, prev_dates, "gdacs")
+    if cur["gdacs"] is not None and prev_gdacs is not None:
+        for gid, alert in cur["gdacs"].items():
+            g = next(x for x in data["gdacs"] if x["id"] == gid)
+            label = f"{E.GDACS_TYPES[g['type']]}・{(g['country'] or g['name'])[:20]}"
+            if gid not in prev_gdacs:
+                out.append(("new", f"新增{'紅色' if alert == 'Red' else '橙色'}災害警報：{label}"))
+            elif prev_gdacs[gid] == "Orange" and alert == "Red":
+                out.append(("up", f"警報升級為紅色：{label}"))
+    prev_quakes6 = _last_valid_field(snaps, prev_dates, "quakes6")
+    if cur["quakes6"] is not None and prev_quakes6 is not None:
+        for q in data.get("quakes") or []:
+            if q["mag"] >= 6 and q["id"] not in prev_quakes6:
+                out.append(("new", f"新的 M{q['mag']} 地震：{q['place'][:40]}"))
     newv = [x for x in cur["volcano"] if x not in prev["volcano"]]
     if newv:
         out.append(("new", f"火山週報新增 {len(newv)} 則（{newv[0].split(' - ')[0][:30]} 等）"))
