@@ -758,7 +758,13 @@
      "EWMA 指數平滑"
     ]
    },
-   "gdacs": {},
+   "gdacs": {
+    "DR1018545": "Orange",
+    "DR1023877": "Orange",
+    "DR1027449": "Orange",
+    "DR1027450": "Orange",
+    "EQ1584449": "Orange"
+   },
    "quakes6": [],
    "rivers": {
     "淡水河": "normal",
