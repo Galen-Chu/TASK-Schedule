@@ -299,6 +299,7 @@
   "2026-12-22":{"dealer":0.12,"foreign":-158.11,"margin_amt":4243.33,"margin_lots":8503634,"short_lots":210009,"total":-178.59,"trust":-20.6},
   "2026-12-23":{"dealer":-58.75,"foreign":104.37,"margin_amt":4202.3,"margin_lots":8563149,"short_lots":225216,"total":-49.49,"trust":-95.12},
   "2026-12-24":{"dealer":20.69,"foreign":253.0,"margin_amt":4203.95,"margin_lots":8542124,"short_lots":240891,"total":223.79,"trust":-49.9},
-  "2026-12-28":{"dealer":-6.28,"foreign":17.06,"margin_amt":4177.34,"margin_lots":8543195,"short_lots":218324,"total":34.23,"trust":23.44}
+  "2026-12-28":{"dealer":-6.28,"foreign":17.06,"margin_amt":4177.34,"margin_lots":8543195,"short_lots":218324,"total":34.23,"trust":23.44},
+  "2026-12-29":{"dealer":73.43,"foreign":224.44,"margin_amt":4185.23,"margin_lots":8497933,"short_lots":217803,"total":381.1,"trust":83.23}
  }
 }
