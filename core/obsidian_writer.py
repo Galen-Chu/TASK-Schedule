@@ -60,5 +60,5 @@ def digest_meta(report_id, date_str, source_chain=None):
         "date": date_str,
         "generated_at": now.isoformat(timespec="seconds"),
         "producer": "TASK-Schedule",
-        "source_chain": source_chain or "",
+        "source_chain": source_chain or None,
     }

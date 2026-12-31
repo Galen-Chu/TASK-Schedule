@@ -103,6 +103,7 @@ class FinancialReportScheduler(BaseReportScheduler):
         the live-computed score — 2026-09-08 audit).
         """
         return {
+            "_sample": True,
             "tw_margin_balance": 8970000,
             "tw_short_balance": 214000,
             "futures_net_oi": -18500,
@@ -347,6 +348,7 @@ class FinancialReportScheduler(BaseReportScheduler):
 
         if not sources:
             return None  # triggers full sample fallback in base class
+        data.pop("_sample", None)
         data["_source"] = "+".join(sources)
         return data
 
@@ -393,7 +395,7 @@ class FinancialReportScheduler(BaseReportScheduler):
             briefing = daily_briefing(data, trends, headlines=(items or [])[:3])
             if briefing:
                 data["cross_domain_briefing"] = briefing
-                data["_source"] = (data.get("_source") or "") + "+Gemini"
+                data["_source"] = "+".join(p for p in (data.get("_source"), "Gemini") if p)
         except Exception as exc:  # noqa: BLE001
             self.logger.warning("market intel retrieval failed: %s", exc)
 

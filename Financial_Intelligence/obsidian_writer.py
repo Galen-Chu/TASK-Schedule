@@ -48,7 +48,8 @@ def build_digest(data, date_str):
         return {k: d.get(k) for k in keys}
 
     return {
-        "meta": digest_meta("financial", date_str, d.get("_source")),
+        "meta": digest_meta("financial", date_str, d.get("_source") or ("sample" if d.get("_sample") else None)),
+        "sample": bool(d.get("_sample")),
         "signal": {"score": d.get("signal_score"), "rating": d.get("signal_rating")},
         "live_keys": d.get("_live_keys") or [],
         "indicators": take(
@@ -112,13 +113,18 @@ def build_note_content(data, date_str):
     rating = _g(data, "signal_rating", "🟡 中性觀望 / 等待訊號確認")
     live_keys = set(data.get("_live_keys") or [])
     src = str(data.get("_source") or "")
+    is_sample = bool(data.get("_sample"))
     has_live = bool(live_keys or src)
     # Verdict inputs arrive as None when their live fetch failed — frontmatter
     # keeps a YAML null and the body shows 待補 instead of the stale sample.
     twm_d = f"{twm/10000:.1f} 萬張" if twm is not None else "待補"
-    twm_tag = ("TWSE MI_MARGN 即時加總" if (twm is not None and ("TWSE" in src or not src))
-               else ("數據待補" if twm is None else "離線樣本"))
-    if twm is not None and not src and not live_keys and data.get("tw_margin_balance") == 8970000:
+    if twm is None:
+        twm_tag = "數據待補"
+    elif is_sample or (not src and not live_keys and data.get("tw_margin_balance") == 8970000):
+        twm_tag = "離線樣本"
+    elif "TWSE" in src or not src:
+        twm_tag = "TWSE MI_MARGN 即時加總"
+    else:
         twm_tag = "離線樣本"
     vix_d = f"{vix}" if vix is not None else "待補"
     spread_d = (f"{'+' if spread >= 0 else ''}{spread}%" if spread is not None else "待補")

@@ -131,3 +131,52 @@ def test_innovation_gdacs_outage_does_not_retrigger_new_alerts():
     assert state["snapshots"]["2026-12-22"]["gdacs"] is None
     _, changes = inno_a.diff_with_previous(day3_recover, state)
     assert not any("新增橙色災害警報" in txt for _, txt in changes), changes
+
+
+def test_digest_meta_uses_null_for_missing_source_chain():
+    """Missing source_chain must serialize as JSON null, never empty string."""
+    from core.obsidian_writer import digest_meta
+    assert digest_meta("global", "2026-12-31")["source_chain"] is None
+    assert digest_meta("global", "2026-12-31", "")["source_chain"] is None
+    assert digest_meta("global", "2026-12-31", "RSS+Gemini")["source_chain"] == "RSS+Gemini"
+
+
+def test_retrieval_ingest_filters_literal_test_posts_without_dropping_real_news():
+    """Literal test posts must be dropped at ingest while real tech test news passes."""
+    from core.retrieval.ingest import is_noise
+    for bad in ("test", "Test Post", "[TEST]", "測試", "測試文章"):
+        assert is_noise(bad), f"expected noise: {bad!r}"
+    for good in ("SpaceX test flight reaches orbit", "AI testing frameworks benchmark"):
+        assert not is_noise(good), f"false positive noise: {good!r}"
+
+
+def test_financial_dxy_above_resistance_wording_and_offline_sample_flag():
+    """DXY > 104.5 says 突破阻力 (not 逼近), and offline sample_data is explicitly flagged."""
+    from Financial_Intelligence.cloud_daily_financial_report_scheduler import FinancialReportScheduler
+    from Financial_Intelligence.obsidian_writer import build_digest as fin_digest
+    from Financial_Intelligence.pdf_generator import _market_verdicts
+
+    v_above = _market_verdicts({"dxy": 106.98})["forex"]
+    assert "突破阻力 104.5" in v_above[3]
+    assert "逼近" not in v_above[3]
+
+    sample = FinancialReportScheduler(date_str="2026-12-31").sample_data()
+    assert sample.get("_sample") is True
+    dig = fin_digest(sample, "2026-12-31")
+    assert dig["sample"] is True
+    assert dig["meta"]["source_chain"] == "sample"
+    md = fin_md(sample, "2026-12-31")
+    assert "離線樣本" in md
+    assert "TWSE MI_MARGN 即時加總" not in md
+
+
+def test_spiritual_fallback_templates_do_not_contradict_live_readings():
+    """Editorial fallback copy for Astro/Ziwei/I-Ching must not hardcode stale transits or hexagrams."""
+    from Spiritual_Intelligence.systems_data import SYSTEMS_CONFIG
+    by_id = {s["id"]: s for s in SYSTEMS_CONFIG}
+    assert "火星方相月亮" not in by_id["SYS_AST"]["what"]
+    assert "天機化祿" not in by_id["SYS_ZW"]["what"]
+    assert "太陽化忌" not in by_id["SYS_ZW"]["what"]
+    assert "澤山咸" not in by_id["SYS_ICHING"]["what"]
+    assert "澤山咸" not in by_id["SYS_ICHING"]["harmony_note"]
+

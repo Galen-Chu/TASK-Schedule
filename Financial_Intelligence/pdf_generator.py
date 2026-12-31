@@ -195,8 +195,10 @@ def _market_verdicts(data):
     dxy = data.get("dxy")
     if dxy is None:
         out["forex"] = ("外匯", "neutral", "數據待補", "DXY 未取得")
-    elif dxy >= 104.5:
-        out["forex"] = ("外匯", "hold", "美元強勢", f"DXY {dxy} 逼近阻力 104.5，新興市場承壓")
+    elif dxy > 104.5:
+        out["forex"] = ("外匯", "hold", "美元強勢", f"DXY {dxy} 突破阻力 104.5，新興市場承壓")
+    elif dxy == 104.5:
+        out["forex"] = ("外匯", "hold", "美元強勢", f"DXY {dxy} 觸及阻力 104.5，新興市場承壓")
     elif dxy <= 101:
         out["forex"] = ("外匯", "buy", "美元轉弱", f"DXY {dxy} 位於支撐 101 之下，利多風險性資產")
     else:

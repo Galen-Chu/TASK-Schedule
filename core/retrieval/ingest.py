@@ -106,12 +106,18 @@ import re as _re
 # declaration phrasing so real dividend-policy news still passes.
 _DIVIDEND_DECL_RE = _re.compile(r"declar\w+ \$?\d[\d.]*", _re.IGNORECASE)
 _DIVIDEND_WORD_RE = _re.compile(r"dividend|distribution|payout", _re.IGNORECASE)
+_TEST_POST_RE = _re.compile(
+    r"^\s*(?:\[test\]|test(?:ing)?(?:\s+(?:post|article|entry|item|message|\d+))?|測試(?:文章|貼文|文|\d+)?)\s*$",
+    _re.IGNORECASE,
+)
 
 
 def is_noise(title):
-    """True for boilerplate dividend/earnings declaration titles."""
-    return bool(_DIVIDEND_DECL_RE.search(title or "")
-                and _DIVIDEND_WORD_RE.search(title or ""))
+    """True for boilerplate dividend/earnings declarations or literal test posts."""
+    t = title or ""
+    if _TEST_POST_RE.match(t):
+        return True
+    return bool(_DIVIDEND_DECL_RE.search(t) and _DIVIDEND_WORD_RE.search(t))
 
 
 def _kw_hit(kw, low):
