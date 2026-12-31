@@ -113,7 +113,7 @@ class GlobalReportScheduler(BaseReportScheduler):
             embed_backfill(store)
         if not items:
             return None
-        return {"editorial": True, "rss_items": items[:6]}
+        return {"editorial": True, "rss_items": items[:6], "_source": "RSS"}
 
     def synthesize(self, data):
         """Gemini digest of today's RSS (when keyed), then pull recent real
@@ -127,7 +127,7 @@ class GlobalReportScheduler(BaseReportScheduler):
                 digest = llm.summarize_news_given_when_then(items, domain_label="全球產業情報")
                 if digest:
                     data["llm_digest"] = digest
-                    data["_source"] = (data.get("_source") or "") + "+Gemini"
+                    data["_source"] = "+".join(p for p in (data.get("_source"), "Gemini") if p)
         store = self._store()
         if store is not None:
             data.setdefault("retrieval", {})
