@@ -180,3 +180,11 @@ def test_spiritual_fallback_templates_do_not_contradict_live_readings():
     assert "澤山咸" not in by_id["SYS_ICHING"]["what"]
     assert "澤山咸" not in by_id["SYS_ICHING"]["harmony_note"]
 
+
+
+def test_spiritual_fallback_config_has_no_stale_hardcoded_transits():
+    """Offline fallback spotlight/summary must not freeze a specific day's transit or hexagram."""
+    from Spiritual_Intelligence.systems_data import SYSTEMS_CONFIG
+    blob = "\n".join(f"{s['spotlight']}\n{s['system_data_summary']}" for s in SYSTEMS_CONFIG)
+    for stale in ("4.2 閘門", "Orb 0.2°", "太陽：白羊座", "乾上坤下", "第五爻", "澤山咸"):
+        assert stale not in blob, stale
